@@ -379,7 +379,48 @@ async function startCity() {
       return ownedBusinesses.some(item => Number(item.catalog_id) === Number(catalogId));
     }
     function updatePropertyBuildings() {
-      refreshCityProperties = updatePropertyBuildings;
+      catalog.slice(0,10).forEach((item,index) => {
+        let group = propertyGroups[index];
+        const isOwned = propertyIsOwned(item.id);
+        const p = propertyPositions[index], h = propertyHeights[index];
+        if (!group) {
+          if (!p || !h) return;
+          group = makeBuilding(p[0],p[1],7,h,7,isOwned ? 0x80663d : 0x25303b,isOwned);
+          group.userData.property = item;
+          group.userData.isOwned = isOwned;
+          group.children.forEach((child,i) => {
+            if (i > 0 && child.userData) child.userData.propertyWindow = true;
+          });
+          propertyGroups[index] = group;
+          const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+          marker.position.set(0,h+2.3,0);
+          group.add(marker);
+          propertyMarkers[index] = marker;
+        }
+        group.userData.property = item;
+        group.userData.isOwned = isOwned;
+        const body = group.children[0];
+        if (body && body.material) body.material.color.setHex(isOwned ? 0x80663d : 0x25303b);
+        group.children.forEach(child => {
+          if (child.userData && child.userData.propertyWindow && child.material) {
+            child.material.color.setHex(isOwned ? 0xe0bd73 : 0x34414c);
+            child.material.emissive.setHex(isOwned ? 0x6b4815 : 0x080d12);
+            child.material.emissiveIntensity = isOwned ? 0.65 : 0.05;
+          }
+        });
+        const old = propertyMarkers[index];
+        if (old) {
+          group.remove(old);
+          if (old.material.map) old.material.map.dispose();
+          old.material.dispose();
+        }
+        const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+        marker.position.set(0,h+2.3,0);
+        group.add(marker);
+        propertyMarkers[index] = marker;
+      });
+    }
+    refreshCityProperties = updatePropertyBuildings;
     refreshCityProperties();
     makeBuilding(5, 5, 7, 32, 7, 0x526477);
     const beacon = new THREE.Mesh(
