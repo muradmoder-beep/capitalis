@@ -312,8 +312,9 @@ async function startCity() {
       }
     }
 
-    scene.add(new THREE.HemisphereLight(0xb7d4ef, 0x18202b, 2.0));
-    const sun = new THREE.DirectionalLight(0xffdfaa, 2.5);
+    scene.add(new THREE.HemisphereLight(0xc9e0f5, 0x293746, 2.35));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+    const sun = new THREE.DirectionalLight(0xffe7c2, 2.8);
     sun.position.set(-15, 30, 18);
     sun.castShadow = true;
     scene.add(sun);
@@ -584,6 +585,40 @@ async function startCity() {
       addTree(p, -7.4, 0.85);
       addTree(7.4, p, 0.85);
       addTree(-7.4, p, 0.85);
+    }
+
+    // Уличное освещение: тёплые фонари вдоль главных улиц.
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x303943, metalness: 0.72, roughness: 0.38 });
+    const lampGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xffe6ad, emissive: 0xffbd63, emissiveIntensity: 2.1,
+      roughness: 0.28
+    });
+    function addStreetLamp(x, z, rotate = false) {
+      const lamp = new THREE.Group();
+      lamp.position.set(x, 0, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 6.2, 8), poleMat);
+      pole.position.y = 3.1;
+      lamp.add(pole);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.1, 0.1), poleMat);
+      arm.position.set(0.58, 6.05, 0);
+      lamp.add(arm);
+      const shade = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.42), poleMat);
+      shade.position.set(1.18, 5.98, 0);
+      lamp.add(shade);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lampGlowMat);
+      bulb.position.set(1.18, 5.82, 0);
+      lamp.add(bulb);
+      if (rotate) lamp.rotation.y = Math.PI / 2;
+      scene.add(lamp);
+      const glow = new THREE.PointLight(0xffd18a, 7, 23, 2);
+      glow.position.set(x + (rotate ? 0 : 1.18), 5.7, z + (rotate ? 1.18 : 0));
+      scene.add(glow);
+    }
+    for (const p of [-84, -42, 42, 84]) {
+      addStreetLamp(p, 6.5);
+      addStreetLamp(p, -6.5);
+      addStreetLamp(6.5, p, true);
+      addStreetLamp(-6.5, p, true);
     }
 
     const carPaints = [0xc7cbd0, 0x25384a, 0x8d3430, 0xd4b56e, 0x1d242b, 0x496b72];
