@@ -228,7 +228,7 @@ async function startCity() {
     const height = Math.max(host.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 400);
     camera.up.set(0, 0, -1);
-    camera.position.set(0, 92, 0.01);
+    camera.position.set(0, 92, 0.01);\n    camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -238,7 +238,7 @@ async function startCity() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);\n    controls.update();
     controls.enableDamping = true;
     controls.enableRotate = false;
     controls.enablePan = true;
