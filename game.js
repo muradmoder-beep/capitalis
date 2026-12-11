@@ -245,8 +245,8 @@ async function startCity() {
     const height = Math.max(host.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 800);
     camera.up.set(0, 1, 0);
-    camera.position.set(0, 24, 110);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(0, 38, 110);
+    camera.lookAt(0, 8, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -257,19 +257,19 @@ async function startCity() {
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.update();
     controls.enableDamping = true;
     controls.enableRotate = false;
     controls.enablePan = true;
     controls.minDistance = 58;
     controls.maxDistance = 122;
-    controls.minPolarAngle = 1.30;
-    controls.maxPolarAngle = 1.43;
+    controls.minPolarAngle = 1.20;
+    controls.maxPolarAngle = 1.36;
     controls.panSpeed = 1.15;
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
     controls.touches.ONE = THREE.TOUCH.PAN;
     controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
-    controls.target.set(0, 0, 0);
+    controls.target.set(0, 8, 0);
+    controls.update();
     // Не даём перетаскиванием увести камеру за пределы игровой городской зоны.
     const cityPanLimit = 55;
     function keepCameraInsideCity() {
@@ -712,8 +712,8 @@ async function startCity() {
     if (zoomIn) zoomIn.addEventListener('click', () => setMapZoom(0.78));
     if (zoomOut) zoomOut.addEventListener('click', () => setMapZoom(1.28));
     if (centerMap) centerMap.addEventListener('click', () => {
-      controls.target.set(0, 0, 0);
-      camera.position.set(0, 24, 110);
+      controls.target.set(0, 8, 0);
+      camera.position.set(0, 38, 110);
       controls.update();
     });
 
