@@ -31,11 +31,8 @@ let addOwnedBuilding = null;
 
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
-// Заставка имеет фиксированную короткую длительность и не ждёт сеть или 3D.
-if (splash) {
-  const hideSplash = () => splash.classList.add('is-hidden');
-  setTimeout(hideSplash, 1200);
-}
+// Заставкой управляет короткий inline-таймер в index.html,
+ // чтобы её показ не зависел от загрузки этого ES-модуля.
 
 function currentBalance() {
   // Баланс меняется только после ответа сервера, а не рассчитывается на телефоне.
