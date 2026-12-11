@@ -5,7 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#080b12" />
   <title>CAPITALIS — Построй свою империю</title>
-  <link rel="stylesheet" href="./style.css?v=20261211-splash1" />
+  <link rel="stylesheet" href="./style.css?v=20261211-splash2" />
+  <style>
+    /* Critical portrait splash styles: independent from the external stylesheet. */
+    html,body{margin:0;min-height:100%;background:#080b12}
+    #splash{position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100vw!important;height:100vh!important;height:100dvh!important;overflow:hidden!important;opacity:1;visibility:visible;background:radial-gradient(ellipse at 50% 42%,#1a2b3a 0%,#0b111b 52%,#05070c 100%)!important;color:#f4f0e7!important;text-align:center}
+    #splash .splash-content{position:relative;z-index:2;width:min(88vw,390px);padding:24px;text-align:center}
+    #splash .splash-emblem{width:68px;height:68px;margin:0 auto 30px;border:1px solid #d8b56a;color:#e6c780;display:grid;place-items:center;font:800 40px Arial,sans-serif;transform:rotate(45deg);box-shadow:0 0 35px #d8b56a35}
+    #splash .splash-kicker{color:#aab4c2;font:10px Arial,sans-serif;letter-spacing:3px;margin:0 0 12px}
+    #splash h1{margin:0;color:#f4f0e7;font:800 clamp(34px,10vw,48px) Arial,sans-serif;letter-spacing:7px}
+    #splash .splash-subtitle{margin:12px 0 38px;color:#d8b56a;font:10px Arial,sans-serif;letter-spacing:5px}
+    #splash .splash-loader{height:2px;width:180px;margin:0 auto;background:#ffffff30;overflow:hidden}
+    #splash .splash-loader span{display:block;width:40%;height:100%;background:#d8b56a;animation:splashbar 1s ease-in-out infinite alternate}
+    #splash .splash-status{margin:15px 0;color:#aab4c2;font:9px Arial,sans-serif;letter-spacing:3px}
+    #splash .splash-version{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));font:9px Arial,sans-serif;letter-spacing:3px;color:#8390a0}
+    #splash .splash-skyline{position:absolute;bottom:0;left:0;right:0;height:25%;display:flex;align-items:flex-end;justify-content:center;gap:5px;opacity:.4}
+    #splash .splash-skyline i{display:block;width:9%;height:48%;border:1px solid #526174;border-bottom:0;background:linear-gradient(90deg,#111c29,#1b2a39)}
+    #splash .splash-skyline i:nth-child(2n){height:65%}
+    #splash .splash-skyline i:nth-child(3n){height:85%}
+    #splash.is-hidden{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .35s ease,visibility .35s ease}
+    @keyframes splashbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  </style>
 </head>
 <body>
   <div id="splash" class="splash" role="status" aria-label="Загрузка CAPITALIS" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#1a2b3a 0%,#0b111b 55%,#05070c 100%);color:#f4f0e7;">
@@ -54,6 +74,6 @@
   </div>
   <script>setTimeout(function(){var s=document.getElementById("splash");if(s)s.classList.add("is-hidden");},1500);</script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script type="module" src="./game.js?v=20261211-9"></script>
+  <script type="module" src="./game.js?v=20261211-10"></script>
 </body>
 </html>
