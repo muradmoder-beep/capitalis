@@ -25,6 +25,19 @@
     #splash .splash-skyline i:nth-child(3n){height:85%}
     #splash.is-hidden{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity .35s ease,visibility .35s ease}
     @keyframes splashbar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+    /* Critical city placeholder styles: work even if external CSS or 3D fails. */
+    #game{position:fixed;inset:0;background:#101820}
+    .city-view{position:absolute;inset:0;overflow:hidden;background:#172b3c}
+    #city{position:absolute;inset:0}
+    #city>.city-fallback{position:absolute;inset:0;overflow:hidden;display:block!important;visibility:visible!important;background:linear-gradient(180deg,#172b3c 0%,#26394a 48%,#17232d 49%,#101820 100%)}
+    #city>.city-fallback .fallback-road{position:absolute;background:#303b45;box-shadow:0 0 0 2px #59636b}
+    #city>.city-fallback .fallback-road-a{width:130%;height:54px;left:-15%;top:56%;transform:rotate(-8deg)}
+    #city>.city-fallback .fallback-road-b{height:130%;width:48px;left:48%;top:-15%;transform:rotate(9deg)}
+    #city>.city-fallback .fallback-blocks{position:absolute;inset:12% 5% 17%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:12px}
+    #city>.city-fallback .fallback-building{position:relative;align-self:end;justify-self:center;width:70%;height:var(--h);max-height:100%;background:linear-gradient(90deg,#263b4c,#506779 48%,#263a4b);border:1px solid #8395a1;box-shadow:9px 8px 0 #0b141d}
+    #city>.city-fallback .fallback-building i{position:absolute;inset:8px 5px;background:repeating-linear-gradient(0deg,transparent 0 12px,#d8b56a 13px 15px),repeating-linear-gradient(90deg,transparent 0 12px,#d8b56a 13px 15px);opacity:.65}
+    #city>.city-fallback .fallback-center{position:absolute;left:0;right:0;bottom:150px;text-align:center;color:#e8c77f;font:800 18px Arial;letter-spacing:.22em}
+    #city>.city-fallback .fallback-center span{display:block;margin-top:6px;color:#d5dce4;font-size:9px;letter-spacing:.3em}
   </style>
 </head>
 <body>
@@ -85,7 +98,7 @@
       requestAnimationFrame(function(){
         var css=document.createElement("link");
         css.rel="stylesheet";
-        css.href="./style.css?v=20261211-cityfix4";
+        css.href="./style.css?v=20261211-cityfix5";
         document.head.appendChild(css);
       });
     });
@@ -98,6 +111,6 @@
   <script type="importmap">
     {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
   </script>
-  <script type="module" src="./game.js?v=20261211-32"></script>
+  <script type="module" src="./game.js?v=20261211-33"></script>
 </body>
 </html>
