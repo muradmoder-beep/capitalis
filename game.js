@@ -479,7 +479,7 @@ async function startCity() {
           if (old.material.map) old.material.map.dispose();
           old.material.dispose();
         }
-        const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+        const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : item.name.toUpperCase().slice(0,18),isOwned);
         marker.position.set(0,h+2.3,0);
         group.add(marker);
         propertyMarkers[index] = marker;
