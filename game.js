@@ -262,7 +262,7 @@ async function startCity() {
     controls.enableRotate = false;
     controls.enablePan = true;
     controls.minDistance = 32;
-    controls.maxDistance = 260;
+    controls.maxDistance = 190;
     controls.minPolarAngle = 1.50;
     controls.maxPolarAngle = 1.64;
     controls.panSpeed = 1.15;
@@ -278,7 +278,7 @@ async function startCity() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(140, 140),
+      new THREE.PlaneGeometry(180, 180),
       new THREE.MeshStandardMaterial({ color: 0x111c27, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
