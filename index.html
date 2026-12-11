@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#080b12" />
   <title>CAPITALIS — Построй свою империю</title>
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=20261211-splash1" />
 </head>
 <body>
-  <div id="splash" class="splash" role="status" aria-label="Загрузка CAPITALIS">
+  <div id="splash" class="splash" role="status" aria-label="Загрузка CAPITALIS" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#1a2b3a 0%,#0b111b 55%,#05070c 100%);color:#f4f0e7;">
     <div class="splash-skyline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="splash-content">
       <div class="splash-emblem">C</div>
@@ -52,7 +52,8 @@
     </main>
     <footer><span>CAPITALIS © 2026</span><span>ТЕСТОВАЯ ВЕРСИЯ · 0.1.0</span></footer>
   </div>
+  <script>setTimeout(function(){var s=document.getElementById("splash");if(s)s.classList.add("is-hidden");},1500);</script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script type="module" src="./game.js?v=20261211-8"></script>
+  <script type="module" src="./game.js?v=20261211-9"></script>
 </body>
 </html>
