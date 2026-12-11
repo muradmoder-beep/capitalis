@@ -11,47 +11,125 @@ const buildingEl = $('#building-stat');
 const buyButton = $('#buy-button');
 const notice = $('#notice');
 
+const SUPABASE_FUNCTION_URL = 'https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/capitalis-telegram';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_NKPIvCrACMZHoRfIyva1HQ_ovUgVO_2';
+const telegram = window.Telegram && window.Telegram.WebApp;
+
 let balance = 10000;
+let serverBalance = 10000;
+let lastServerSync = Date.now();
 let owned = 0;
 let income = 0;
+let catalogId = 1;
+let playerReady = false;
+let purchasePending = false;
 let addOwnedBuilding = null;
 
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
+function currentBalance() {
+  const elapsed = Math.max(0, (Date.now() - lastServerSync) / 1000);
+  return serverBalance + Math.floor(income * elapsed);
+}
+
 function refresh() {
+  balance = currentBalance();
   if (balanceEl) balanceEl.textContent = format(balance);
   if (incomeEl) incomeEl.innerHTML = income + ' <small>₡/сек</small>';
   if (countEl) countEl.textContent = 'ЗДАНИЙ: ' + owned;
   if (buildingEl) buildingEl.textContent = owned;
   if (buyButton) {
-    buyButton.disabled = balance < 2500;
-    buyButton.textContent = balance < 2500 ? 'Недостаточно средств' : 'Купить здание ↗';
+    buyButton.disabled = !playerReady || purchasePending || balance < 2500;
+    buyButton.textContent = !playerReady ? 'Подключение...' :
+      purchasePending ? 'Покупаем...' :
+      balance < 2500 ? 'Недостаточно средств' : 'Купить здание ↗';
+  }
+}
+
+function showError(error) {
+  const code = error && error.message ? error.message : 'UNKNOWN_ERROR';
+  if (code === 'OPEN_IN_TELEGRAM') return 'Открой CAPITALIS через Telegram, чтобы загрузить свой профиль.';
+  if (code.includes('INSUFFICIENT_FUNDS')) return 'Недостаточно средств для покупки.';
+  if (code.includes('TELEGRAM_AUTH_DATA_EXPIRED')) return 'Сессия Telegram устарела. Закрой игру и открой её снова.';
+  if (code.includes('TELEGRAM_SIGNATURE_INVALID') || code.includes('TELEGRAM_HASH_MISSING')) return 'Не удалось подтвердить Telegram. Перезапусти игру через бота.';
+  return 'Не удалось связаться с сервером. Проверь интернет и попробуй снова.';
+}
+
+async function serverRequest(action, extra = {}) {
+  if (!telegram || !telegram.initData) throw new Error('OPEN_IN_TELEGRAM');
+  const response = await fetch(SUPABASE_FUNCTION_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_PUBLISHABLE_KEY
+    },
+    body: JSON.stringify({ initData: telegram.initData, action, ...extra })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error) throw new Error(data.error || 'SERVER_REQUEST_FAILED');
+  return data;
+}
+
+function applyServerProfile(data) {
+  const businesses = Array.isArray(data.businesses) ? data.businesses : [];
+  serverBalance = Number(data.player && data.player.balance || 0);
+  lastServerSync = Date.now();
+  owned = businesses.length;
+  income = businesses.reduce((sum, item) => sum + Number(item.income_per_hour || 0), 0) / 3600;
+  if (Array.isArray(data.catalog) && data.catalog.length) catalogId = Number(data.catalog[0].id);
+  playerReady = true;
+  refresh();
+}
+
+async function loadPlayerProfile() {
+  if (!telegram || !telegram.initData) {
+    if (notice) notice.textContent = 'Открой игру через Telegram-бота CAPITALIS, чтобы подключить сохранение.';
+    refresh();
+    return;
+  }
+  telegram.ready();
+  telegram.expand();
+  try {
+    const profile = await serverRequest('profile');
+    applyServerProfile(profile);
+    if (notice) notice.textContent = 'Профиль подключён. Прогресс сохраняется на сервере.';
+    if (addOwnedBuilding) {
+      for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
+    }
+  } catch (error) {
+    console.error('CAPITALIS profile error:', error);
+    if (notice) notice.textContent = showError(error);
+    refresh();
   }
 }
 
 if (buyButton) {
-  buyButton.addEventListener('click', () => {
-    if (balance < 2500) {
+  buyButton.addEventListener('click', async () => {
+    if (!playerReady || purchasePending) return;
+    if (currentBalance() < 2500) {
       if (notice) notice.textContent = 'Недостаточно средств для покупки.';
       return;
     }
-    balance -= 2500;
-    owned += 1;
-    income += 5;
-    if (addOwnedBuilding) addOwnedBuilding(owned);
-    if (notice) notice.textContent = 'Отлично! Твой офис приносит 5 ₡ каждую секунду.';
+    purchasePending = true;
     refresh();
+    try {
+      const result = await serverRequest('purchase', { catalogId });
+      applyServerProfile({ player: result.player, businesses: result.businesses });
+      if (notice) notice.textContent = 'Покупка сохранена! Офис приносит доход даже после выхода из игры.';
+      if (addOwnedBuilding) addOwnedBuilding(owned);
+    } catch (error) {
+      console.error('CAPITALIS purchase error:', error);
+      if (notice) notice.textContent = showError(error);
+    } finally {
+      purchasePending = false;
+      refresh();
+    }
   });
 }
 
-setInterval(() => {
-  if (income > 0) {
-    balance += income;
-    refresh();
-  }
-}, 1000);
-
+setInterval(refresh, 1000);
 refresh();
+loadPlayerProfile();
 
 async function startCity() {
   if (!host) return;
@@ -166,6 +244,7 @@ async function startCity() {
       const p = positions[(number - 1) % positions.length];
       makeBuilding(p[0], p[1], 4, 7 + (number % 5), 4, 0x9b8050, true);
     };
+    for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
 
     function resize() {
       const w = Math.max(host.clientWidth, 1);
