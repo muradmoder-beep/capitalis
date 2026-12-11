@@ -736,6 +736,7 @@ async function startCity() {
     function animate() {
       requestAnimationFrame(animate);
       const dt=Math.min(trafficClock.getDelta(),0.05);
+      const elapsed=trafficClock.elapsedTime;
       for(const person of walkingPeople){
         const phase=elapsed*0.32+person.phase;
         if(person.axis==='x'){
