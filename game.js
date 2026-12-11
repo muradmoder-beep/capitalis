@@ -52,6 +52,11 @@ let ownedBusinesses = [];
 let refreshCityProperties = null;
 
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
+const businessCategory = (type) => String(type || '').replace(/_[0-9]+$/, '');
+function ownedCategoryCount(type) {
+  const category = businessCategory(type);
+  return ownedBusinesses.filter(item => businessCategory(item.business_type) === category).length;
+}
 
 // Заставкой управляет короткий inline-таймер в index.html,
  // чтобы её показ не зависел от загрузки этого ES-модуля.
@@ -70,9 +75,12 @@ function refresh() {
   if (catalogEl) {
     catalogEl.querySelectorAll('.buy-building').forEach((button) => {
       const item = catalog.find((entry) => Number(entry.id) === Number(button.dataset.id));
-      button.disabled = !playerReady || purchasePending || !item || balance < Number(item.purchase_price);
+      const categoryCount = item ? ownedCategoryCount(item.business_type) : 0;
+      const limitReached = categoryCount >= 3;
+      button.disabled = !playerReady || purchasePending || !item || balance < Number(item.purchase_price) || limitReached;
       button.textContent = !playerReady ? 'Подключение...' :
         purchasePending ? 'Покупаем...' :
+        limitReached ? 'Лимит 3/3' :
         !item || balance < Number(item.purchase_price) ? 'Недостаточно средств' : 'Купить ↗';
     });
   }
@@ -82,6 +90,7 @@ function showError(error) {
   const code = error && error.message ? error.message : 'UNKNOWN_ERROR';
   if (code === 'OPEN_IN_TELEGRAM') return 'Открой CAPITALIS через Telegram, чтобы загрузить свой профиль.';
   if (code.includes('INSUFFICIENT_FUNDS')) return 'Недостаточно средств для покупки.';
+  if (code.includes('BUSINESS_CATEGORY_LIMIT_REACHED')) return 'Лимит покупки достигнут: можно владеть максимум тремя объектами этой категории.';
   if (code.includes('TELEGRAM_AUTH_DATA_EXPIRED')) return 'Сессия Telegram устарела. Закрой игру и открой её снова.';
   if (code.includes('TELEGRAM_SIGNATURE_INVALID') || code.includes('TELEGRAM_HASH_MISSING')) return 'Не удалось подтвердить Telegram. Перезапусти игру через бота.';
   return 'Не удалось связаться с сервером. Проверь интернет и попробуй снова.';
@@ -133,6 +142,7 @@ function renderCatalog() {
       <div class="property-info"><span class="tag">${item.business_type === 'office' ? 'СТАРТ' : 'ГОРОДСКОЙ БИЗНЕС'}</span>
       <h2>${item.name}</h2><p>${descriptions[item.business_type] || 'Новый объект недвижимости для твоего города.'}</p>
       <div class="property-bottom"><strong>${format(item.purchase_price)} ₡</strong><span class="income-label">+${format(hourlyIncome)} ₡/час</span>
+      <span class="income-label">Куплено: ${ownedCategoryCount(item.business_type)}/3</span>
       <button class="buy-building" data-id="${item.id}">Купить ↗</button></div></div></article>`;
   }).join('');
   refresh();
@@ -286,7 +296,7 @@ async function startCity() {
     controls.target.set(0, 6, 0);
     controls.update();
     // Не даём перетаскиванием увести камеру за пределы игровой городской зоны.
-    const cityPanLimit = 72;
+    const cityPanLimit = 105;
     function keepCameraInsideCity() {
       const oldX = controls.target.x;
       const oldZ = controls.target.z;
@@ -411,8 +421,11 @@ async function startCity() {
 
     // Ровная сетка кварталов: все участки находятся между дорогами.
     // 6×6 участков по центрам кварталов, без пересечения с проезжей частью.
-    const gridCoords = [-75,-45,-15,15,45,75];
-    const propertyPositions = gridCoords.flatMap(z => gridCoords.filter(x => !(Math.abs(x) === 75 && Math.abs(z) === 75)).map(x => [x,z]));
+    const gridCoords = [-105,-75,-45,-15,15,45,75,105];
+    const propertyPositions = gridCoords.flatMap(z => gridCoords
+      .filter(x => !(Math.abs(x) === 105 && Math.abs(z) === 105))
+      .filter(x => !(Math.abs(x) === 75 && Math.abs(z) === 75))
+      .map(x => [x,z]));
     const propertyGroups = [];
     const propertyMarkers = [];
     const heightPattern = [13,10,12,16,14,11,15,18,20,24,12,17];
@@ -426,12 +439,13 @@ async function startCity() {
       ctx.lineWidth = 7;
       ctx.beginPath(); ctx.roundRect(8,8,496,112,20); ctx.fill(); ctx.stroke();
       ctx.fillStyle = ownedStatus ? '#f0d18c' : '#d6dce4';
-      ctx.font = 'bold 38px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = label.length > 16 ? 'bold 25px Arial' : 'bold 38px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(label,256,65);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
-      sprite.scale.set(7.8,1.95,1);
+      sprite.scale.set(label.length > 16 ? 10.5 : 7.8,2.05,1);
       return sprite;
     }
     function propertyIsOwned(catalogId) {
@@ -453,11 +467,8 @@ async function startCity() {
           group = makeBuilding(p[0],p[1],7,h,7,isOwned ? 0x80663d : typeColor,isOwned);
           group.userData.property = item;
           group.userData.isOwned = isOwned;
-          group.children.forEach((child,i) => {
-            if (i > 0 && child.userData) child.userData.propertyWindow = true;
-          });
           propertyGroups[index] = group;
-          const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : item.name.toUpperCase().slice(0,18),isOwned);
+          const marker = makeStatusMarker(isOwned ? 'ВАШ ОБЪЕКТ' : 'ЗАКРЫТО • НЕ КУПЛЕНО',isOwned);
           marker.position.set(0,h+2.3,0);
           group.add(marker);
           propertyMarkers[index] = marker;
@@ -479,19 +490,40 @@ async function startCity() {
           if (old.material.map) old.material.map.dispose();
           old.material.dispose();
         }
-        const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : item.name.toUpperCase().slice(0,18),isOwned);
+        const marker = makeStatusMarker(isOwned ? 'ВАШ ОБЪЕКТ' : 'ЗАКРЫТО • НЕ КУПЛЕНО',isOwned);
         marker.position.set(0,h+2.3,0);
         group.add(marker);
         propertyMarkers[index] = marker;
       });
-      // Свободные участки заполняем городскими зданиями, чтобы кварталы не выглядели пустыми.
-      if (catalog.length) {
-        for (let i = catalog.length; i < propertyPositions.length; i++) {
-          if (propertyGroups[i]) continue;
-          const p = propertyPositions[i];
-          const h = 9 + (i % 5) * 3;
-          propertyGroups[i] = makeBuilding(p[0],p[1],8,h,8,palette[i % palette.length]);
+      // Каждая повторная покупка получает отдельное видимое здание на свободном участке.
+      const seenPurchases = new Map();
+      let extraSlot = catalog.length;
+      for (const business of ownedBusinesses) {
+        const catalogId = Number(business.catalog_id);
+        const seen = seenPurchases.get(catalogId) || 0;
+        seenPurchases.set(catalogId, seen + 1);
+        if (seen === 0) continue;
+        const item = catalog.find(entry => Number(entry.id) === catalogId) || business;
+        if (extraSlot >= propertyPositions.length) break;
+        if (!propertyGroups[extraSlot]) {
+          const p = propertyPositions[extraSlot];
+          const h = propertyHeights[extraSlot] || 14;
+          const group = makeBuilding(p[0],p[1],8,h,8,0x80663d,true);
+          group.userData.property = item;
+          group.userData.isOwned = true;
+          const marker = makeStatusMarker('ВАШ ОБЪЕКТ',true);
+          marker.position.set(0,h+2.3,0);
+          group.add(marker);
+          propertyGroups[extraSlot] = group;
         }
+        extraSlot++;
+      }
+      // Остальные участки остаются городскими зданиями без права собственности.
+      for (let i = extraSlot; i < propertyPositions.length; i++) {
+        if (propertyGroups[i]) continue;
+        const p = propertyPositions[i];
+        const h = 9 + (i % 5) * 3;
+        propertyGroups[i] = makeBuilding(p[0],p[1],8,h,8,palette[i % palette.length]);
       }
     }
     refreshCityProperties = updatePropertyBuildings;
