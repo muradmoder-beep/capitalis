@@ -48,6 +48,8 @@ let catalog = [];
 let playerReady = false;
 let purchasePending = false;
 let addOwnedBuilding = null;
+let ownedBusinesses = [];
+let refreshCityProperties = null;
 
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
@@ -123,6 +125,7 @@ function renderCatalog() {
 
 function applyServerProfile(data) {
   const businesses = Array.isArray(data.businesses) ? data.businesses : [];
+  ownedBusinesses = businesses;
   serverBalance = Number(data.player && data.player.balance || 0);
   lastServerSync = Date.now();
   const savedIncomeTime = data.player && data.player.last_income_at
@@ -174,9 +177,7 @@ async function loadPlayerProfile() {
     const profile = await serverRequest('profile');
     applyServerProfile(profile);
     if (notice) notice.textContent = 'Профиль подключён. Прогресс сохраняется на сервере.';
-    if (addOwnedBuilding) {
-      for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
-    }
+    if (refreshCityProperties) refreshCityProperties();
   } catch (error) {
     console.error('CAPITALIS profile error:', error);
     if (notice) notice.textContent = showError(error);
@@ -200,7 +201,7 @@ if (catalogEl) {
       const result = await serverRequest('purchase', { catalogId: Number(selected.id) });
       applyServerProfile({ player: result.player, businesses: result.businesses, catalog });
       if (notice) notice.textContent = 'Покупка сохранена! Доход будет начисляться и после выхода из игры.';
-      if (addOwnedBuilding) addOwnedBuilding(owned);
+      if (refreshCityProperties) refreshCityProperties();
     } catch (error) {
       console.error('CAPITALIS purchase error:', error);
       if (notice) notice.textContent = showError(error);
@@ -336,6 +337,7 @@ async function startCity() {
       roof.position.y = h + 0.17;
       group.add(roof);
       scene.add(group);
+      return group;
     }
 
     const preset = [
@@ -347,7 +349,78 @@ async function startCity() {
       [-20,43,8,20,8],[-12,50,7,17,7],[15,44,8,25,8],[23,51,7,16,7],
       [-50,-50,8,21,8],[50,-50,8,22,8],[-50,50,8,24,8],[50,50,8,20,8]
     ];
+
     preset.forEach((b, i) => makeBuilding(b[0], b[1], b[2], b[3], b[4], palette[i % palette.length]));
+
+    // Отдельные участки: купленные здания и закрытые объекты каталога.
+    const propertyPositions = [[-34,-34],[-16,-34],[16,-34],[34,-34],[-34,34],[-16,34],[16,34],[34,34],[-48,0],[48,0]];
+    const propertyGroups = [];
+    const propertyMarkers = [];
+    const propertyHeights = [13,10,12,16,14,11,15,18,20,24];
+    function makeStatusMarker(label, ownedStatus) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = ownedStatus ? 'rgba(20,35,31,.96)' : 'rgba(20,23,29,.96)';
+      ctx.strokeStyle = ownedStatus ? '#d8b56a' : '#9aa4b1';
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.roundRect(8,8,496,112,20); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ownedStatus ? '#f0d18c' : '#d6dce4';
+      ctx.font = 'bold 38px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label,256,65);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+      sprite.scale.set(7.8,1.95,1);
+      return sprite;
+    }
+    function propertyIsOwned(catalogId) {
+      return ownedBusinesses.some(item => Number(item.catalog_id) === Number(catalogId));
+    }
+    function updatePropertyBuildings() {
+      catalog.slice(0,10).forEach((item,index) => {
+        const group = propertyGroups[index];
+        if (!group) return;
+        const isOwned = propertyIsOwned(item.id);
+        group.userData.property = item;
+        group.userData.isOwned = isOwned;
+        const body = group.children[0];
+        if (body && body.material) body.material.color.setHex(isOwned ? 0x80663d : 0x25303b);
+        group.children.forEach(child => {
+          if (child.userData && child.userData.propertyWindow && child.material) {
+            child.material.color.setHex(isOwned ? 0xe0bd73 : 0x34414c);
+            child.material.emissive.setHex(isOwned ? 0x6b4815 : 0x080d12);
+            child.material.emissiveIntensity = isOwned ? 0.65 : 0.05;
+          }
+        });
+        const old = propertyMarkers[index];
+        if (old) {
+          group.remove(old);
+          if (old.material.map) old.material.map.dispose();
+          old.material.dispose();
+        }
+        const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+        marker.position.set(0,propertyHeights[index]+2.3,0);
+        group.add(marker);
+        propertyMarkers[index] = marker;
+      });
+    }
+    catalog.slice(0,10).forEach((item,index) => {
+      const p = propertyPositions[index], h = propertyHeights[index];
+      const isOwned = propertyIsOwned(item.id);
+      const group = makeBuilding(p[0],p[1],7,h,7,isOwned ? 0x80663d : 0x25303b,isOwned);
+      group.userData.property = item;
+      group.userData.isOwned = isOwned;
+      group.children.forEach((child,i) => {
+        if (i > 0 && child.geometry && child.geometry.type === 'BoxGeometry') child.userData.propertyWindow = true;
+      });
+      const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+      marker.position.set(0,h+2.3,0);
+      group.add(marker);
+      propertyGroups[index] = group;
+      propertyMarkers[index] = marker;
+    });
+    refreshCityProperties = updatePropertyBuildings;
     makeBuilding(5, 5, 7, 32, 7, 0x526477);
     const beacon = new THREE.Mesh(
       new THREE.SphereGeometry(0.35, 12, 12),
@@ -467,17 +540,51 @@ async function startCity() {
       if (i < 16) addPedestrian(i % 2 ? 8.2 : -8.2, p, i + 7);
     }
 
-    const positions = [
-      [-10,-10],[10,-10],[-10,10],[10,10],[0,-22],[22,0],
-      [18,-18],[-18,-18],[18,18],[-18,18],[45,-18],[50,18],[-45,-18],[-50,18],
-      [18,45],[-18,-45],[48,45],[-48,-45],[0,48],[0,-48]
-    ];
-    addOwnedBuilding = (number) => {
-      const p = positions[(number - 1) % positions.length];
-      const height = 8 + (number % 6) * 2;
-      makeBuilding(p[0], p[1], 6, height, 6, 0x9b8050, true);
-    };
-    for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
+    // Купленные объекты отображаются на своих участках, без дубликатов.
+
+
+    // Тап по зданию открывает его карточку; свайп карты не считается нажатием.
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerStart = null;
+    let propertyInfo = document.getElementById('property-info');
+    if (!propertyInfo) {
+      propertyInfo = document.createElement('div');
+      propertyInfo.id = 'property-info';
+      propertyInfo.style.cssText = 'display:none;position:absolute;z-index:6;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 150px);padding:15px 17px;border:1px solid #d8b56a;border-radius:14px;background:rgba(10,17,26,.96);color:#f4f0e7;box-shadow:0 12px 35px #000b;backdrop-filter:blur(14px);font:12px Arial,sans-serif';
+      host.appendChild(propertyInfo);
+    }
+    function showPropertyInfo(item,isOwned) {
+      propertyInfo.innerHTML = '<button type="button" id="property-info-close" style="float:right;padding:5px 9px;background:#263342;color:#e8c77d">✕</button>' +
+        '<div style="color:#d8b56a;font-size:9px;letter-spacing:2px;margin-bottom:7px">'+(isOwned?'ВАШ ОБЪЕКТ':'ОБЪЕКТ НЕДОСТУПЕН')+'</div>' +
+        '<div style="font-size:19px;font-weight:700;margin-bottom:9px">'+item.name+'</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Статус</span><b style="color:'+(isOwned?'#e8c77d':'#aab4c2')+'">'+(isOwned?'КУПЛЕНО':'ЗАКРЫТО')+'</b></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Цена</span><b>'+format(item.purchase_price)+' ₡</b></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Доход</span><b style="color:#9fc7ad">+'+format(item.income_per_hour)+' ₡/час</b></div>' +
+        (isOwned?'<div style="margin-top:9px;color:#9fc7ad;font-size:10px">Здание принадлежит тебе и приносит доход.</div>':'<div style="margin-top:9px;color:#aab4c2;font-size:10px">Чтобы открыть объект, найди его в меню недвижимости и купи.</div>');
+      propertyInfo.style.display='block';
+      const close = document.getElementById('property-info-close');
+      if(close) close.addEventListener('click',()=>propertyInfo.style.display='none');
+    }
+    renderer.domElement.addEventListener('pointerdown',event=>{pointerStart={x:event.clientX,y:event.clientY};});
+    renderer.domElement.addEventListener('pointerup',event=>{
+      if(!pointerStart || Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y)>8){pointerStart=null;return;}
+      pointerStart=null;
+      const rect=renderer.domElement.getBoundingClientRect();
+      pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+      pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+      raycaster.setFromCamera(pointer,camera);
+      const hit=raycaster.intersectObjects(propertyGroups,true).find(result=>{
+        let node=result.object;
+        while(node && !node.userData.property) node=node.parent;
+        return Boolean(node && node.userData.property);
+      });
+      if(hit){
+        let node=hit.object;
+        while(node && !node.userData.property) node=node.parent;
+        showPropertyInfo(node.userData.property,node.userData.isOwned);
+      }
+    });
 
     const zoomIn = document.getElementById('map-zoom-in');
     const zoomOut = document.getElementById('map-zoom-out');
