@@ -219,6 +219,17 @@ loadPlayerProfile();
 async function startCity() {
   if (!host) return;
   try {
+    // Дожидаемся загрузки style.css: до этого у #city может быть размер 0×0.
+    await new Promise((resolve, reject) => {
+      let frames = 0;
+      const waitForLayout = () => {
+        if (host.clientWidth > 10 && host.clientHeight > 10) return resolve();
+        frames += 1;
+        if (frames > 240) return reject(new Error('CITY_LAYOUT_NOT_READY'));
+        requestAnimationFrame(waitForLayout);
+      };
+      waitForLayout();
+    });
     const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
     const { OrbitControls } = await import('https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js');
 
@@ -380,6 +391,12 @@ async function startCity() {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     }
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const cityResizeObserver = new ResizeObserver(resize);
+      cityResizeObserver.observe(host);
+    }
+    // Повторно выставляем размер после первого кадра, когда Telegram применит layout.
+    requestAnimationFrame(resize);
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
