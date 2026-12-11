@@ -270,6 +270,22 @@ async function startCity() {
     controls.touches.ONE = THREE.TOUCH.PAN;
     controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
     controls.target.set(0, 0, 0);
+    // Не даём перетаскиванием увести камеру за пределы игровой городской зоны.
+    const cityPanLimit = 55;
+    function keepCameraInsideCity() {
+      const oldX = controls.target.x;
+      const oldZ = controls.target.z;
+      const nextX = THREE.MathUtils.clamp(oldX, -cityPanLimit, cityPanLimit);
+      const nextZ = THREE.MathUtils.clamp(oldZ, -cityPanLimit, cityPanLimit);
+      const shiftX = nextX - oldX;
+      const shiftZ = nextZ - oldZ;
+      if (shiftX !== 0 || shiftZ !== 0) {
+        controls.target.x = nextX;
+        controls.target.z = nextZ;
+        camera.position.x += shiftX;
+        camera.position.z += shiftZ;
+      }
+    }
 
     scene.add(new THREE.HemisphereLight(0xb7d4ef, 0x18202b, 2.0));
     const sun = new THREE.DirectionalLight(0xffdfaa, 2.5);
@@ -753,6 +769,7 @@ async function startCity() {
         }
       }
       controls.update();
+      keepCameraInsideCity();
       renderer.render(scene,camera);
     }
     animate();
