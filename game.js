@@ -502,8 +502,9 @@ async function startCity() {
         const catalogId = Number(business.catalog_id);
         const seen = seenPurchases.get(catalogId) || 0;
         seenPurchases.set(catalogId, seen + 1);
-        if (seen === 0) continue;
-        const item = catalog.find(entry => Number(entry.id) === catalogId) || business;
+        const catalogItem = catalog.find(entry => Number(entry.id) === catalogId);
+        if (seen === 0 && catalogItem) continue;
+        const item = catalogItem || business;
         if (extraSlot >= propertyPositions.length) break;
         if (!propertyGroups[extraSlot]) {
           const p = propertyPositions[extraSlot];
