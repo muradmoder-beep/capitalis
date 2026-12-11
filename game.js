@@ -254,6 +254,8 @@ async function startCity() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const loadingFallback = host.querySelector('.city-fallback');
+    if (loadingFallback) loadingFallback.remove();
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
