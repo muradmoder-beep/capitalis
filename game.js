@@ -245,7 +245,7 @@ async function startCity() {
     const height = Math.max(host.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 800);
     camera.up.set(0, 1, 0);
-    camera.position.set(0, 72, 108);
+    camera.position.set(0, 92, 82);
     camera.lookAt(0, 6, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -260,10 +260,10 @@ async function startCity() {
     controls.enableDamping = true;
     controls.enableRotate = false;
     controls.enablePan = true;
-    controls.minDistance = 58;
-    controls.maxDistance = 122;
-    controls.minPolarAngle = 0.95;
-    controls.maxPolarAngle = 1.12;
+    controls.minDistance = 66;
+    controls.maxDistance = 108;
+    controls.minPolarAngle = 1.16;
+    controls.maxPolarAngle = 1.34;
     controls.panSpeed = 1.15;
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
     controls.touches.ONE = THREE.TOUCH.PAN;
@@ -271,7 +271,7 @@ async function startCity() {
     controls.target.set(0, 6, 0);
     controls.update();
     // Не даём перетаскиванием увести камеру за пределы игровой городской зоны.
-    const cityPanLimit = 55;
+    const cityPanLimit = 32;
     function keepCameraInsideCity() {
       const oldX = controls.target.x;
       const oldZ = controls.target.z;
@@ -294,7 +294,7 @@ async function startCity() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(10000, 10000),
+      new THREE.PlaneGeometry(230, 230),
       new THREE.MeshStandardMaterial({ color: 0x111c27, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -414,7 +414,7 @@ async function startCity() {
     outerDistrict.forEach((b,i)=>makeBuilding(b[0],b[1],b[2],b[3],b[4],palette[(i+2)%palette.length]));
 
     // Отдельные участки: купленные здания и закрытые объекты каталога.
-    const propertyPositions = [[-34,-34],[-16,-34],[16,-34],[34,-34],[-34,34],[-16,34],[16,34],[34,34],[-48,0],[48,0]];
+    const propertyPositions = [[-42,-42],[-16,-42],[16,-42],[42,-42],[-42,42],[-16,42],[16,42],[42,42],[-48,12],[48,12]];
     const propertyGroups = [];
     const propertyMarkers = [];
     const propertyHeights = [13,10,12,16,14,11,15,18,20,24];
@@ -565,10 +565,10 @@ async function startCity() {
 
     // Сервисные точки с подъездами и парковочными местами — у машин появились понятные цели.
     const serviceStops = [
-      {name:'АЗС CAPITAL',type:'gas',x:30,z:39,color:0xc59b50},
-      {name:'АВТОМОЙКА',type:'wash',x:-30,z:39,color:0x4b9aa6},
-      {name:'КАФЕ И ЕДА',type:'food',x:30,z:-39,color:0xc87948},
-      {name:'МАРКЕТ',type:'shop',x:-30,z:-39,color:0x719a72}
+      {name:'АЗС CAPITAL',type:'gas',x:43,z:43,color:0xc59b50},
+      {name:'АВТОМОЙКА',type:'wash',x:-43,z:43,color:0x4b9aa6},
+      {name:'КАФЕ И ЕДА',type:'food',x:43,z:-43,color:0xc87948},
+      {name:'МАРКЕТ',type:'shop',x:-43,z:-43,color:0x719a72}
     ];
     function makeServicePoint(site) {
       const group=new THREE.Group(); group.position.set(site.x,0,site.z);
@@ -713,7 +713,7 @@ async function startCity() {
     if (zoomOut) zoomOut.addEventListener('click', () => setMapZoom(1.28));
     if (centerMap) centerMap.addEventListener('click', () => {
       controls.target.set(0, 6, 0);
-      camera.position.set(0, 72, 108);
+      camera.position.set(0, 92, 82);
       controls.update();
     });
 
