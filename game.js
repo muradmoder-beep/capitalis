@@ -11,8 +11,6 @@ const buildingEl = $('#building-stat');
 const catalogEl = $('#catalog-list');
 const notice = $('#notice');
 const splash = $('#splash');
-let splashProfileReady = false;
-let splashCityReady = false;
 const splashStartedAt = Date.now();
 
 const SUPABASE_FUNCTION_URL = 'https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/capitalis-telegram';
@@ -33,14 +31,11 @@ let addOwnedBuilding = null;
 
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
-function markSplashReady(part) {
-  if (part === 'profile') splashProfileReady = true;
-  if (part === 'city') splashCityReady = true;
-  if (!splash || !splashProfileReady || !splashCityReady) return;
-  const remaining = Math.max(0, 1500 - (Date.now() - splashStartedAt));
-  setTimeout(() => splash.classList.add('is-hidden'), remaining);
+// Заставка имеет фиксированную короткую длительность и не ждёт сеть или 3D.
+if (splash) {
+  const hideSplash = () => splash.classList.add('is-hidden');
+  setTimeout(hideSplash, 1200);
 }
-if (splash) setTimeout(() => splash.classList.add('is-hidden'), 6500);
 
 function currentBalance() {
   // Баланс меняется только после ответа сервера, а не рассчитывается на телефоне.
@@ -150,7 +145,6 @@ async function loadPlayerProfile() {
   if (!telegram || !telegram.initData) {
     if (notice) notice.textContent = 'Открой игру через Telegram-бота CAPITALIS, чтобы подключить сохранение.';
     refresh();
-    markSplashReady('profile');
     return;
   }
   telegram.ready();
@@ -162,12 +156,10 @@ async function loadPlayerProfile() {
     if (addOwnedBuilding) {
       for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
     }
-    markSplashReady('profile');
   } catch (error) {
     console.error('CAPITALIS profile error:', error);
     if (notice) notice.textContent = showError(error);
     refresh();
-    markSplashReady('profile');
   }
 }
 
@@ -341,7 +333,6 @@ async function startCity() {
     console.error('CAPITALIS 3D city could not load:', error);
     if (notice) notice.textContent = 'Город загружается в упрощённом режиме. Покупки доступны.';
   } finally {
-    markSplashReady('city');
   }
 }
 
