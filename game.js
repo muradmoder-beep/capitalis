@@ -607,6 +607,7 @@ async function startCity() {
       addCar(start.x+(i%3)*5,start.z+(i%2?0:0),carPaints[i%carPaints.length],3.2+(i%3)*.65,route);
     }
 
+    const walkingPeople = [];
     const skinMats = [0xc58f6b, 0xe0b18d, 0x91664f];
     const coatMats = [0x334b63, 0x7b493b, 0x3f6656, 0x4b4c62, 0x9b8050];
     function addPedestrian(x, z, index) {
@@ -627,6 +628,7 @@ async function startCity() {
       }
       person.position.set(x, 0, z);
       scene.add(person);
+      walkingPeople.push({person,x,z,phase:index*0.73,axis:index%2?'x':'z'});
     }
     for (let i = 0; i < 34; i++) {
       const p = -56 + (i * 23 % 112);
@@ -718,6 +720,17 @@ async function startCity() {
     function animate() {
       requestAnimationFrame(animate);
       const dt=Math.min(trafficClock.getDelta(),0.05);
+      for(const person of walkingPeople){
+        const phase=elapsed*0.32+person.phase;
+        if(person.axis==='x'){
+          person.person.position.x=person.x+Math.sin(phase)*3.8;
+          person.person.position.z=person.z+Math.cos(phase*.65)*0.7;
+        }else{
+          person.person.position.z=person.z+Math.sin(phase)*3.8;
+          person.person.position.x=person.x+Math.cos(phase*.65)*0.7;
+        }
+        person.person.rotation.y=Math.sin(phase)*0.18;
+      }
       for(const item of movingCars){
         if(item.wait>0){item.wait-=dt;continue;}
         const target=item.route[item.index];
