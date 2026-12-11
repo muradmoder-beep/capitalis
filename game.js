@@ -19,7 +19,7 @@ let balance = 10000;
 let serverBalance = 10000;
 let lastServerSync = Date.now();
 let owned = 0;
-let income = 0;
+let incomePerHour = 0;
 let catalog = [];
 let playerReady = false;
 let purchasePending = false;
@@ -29,13 +29,13 @@ const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
 function currentBalance() {
   const elapsed = Math.max(0, (Date.now() - lastServerSync) / 1000);
-  return serverBalance + Math.floor(income * elapsed);
+  return serverBalance + Math.floor(incomePerHour * elapsed / 3600);
 }
 
 function refresh() {
   balance = currentBalance();
   if (balanceEl) balanceEl.textContent = format(balance);
-  if (incomeEl) incomeEl.innerHTML = income + ' <small>₡/сек</small>';
+  if (incomeEl) incomeEl.innerHTML = format(incomePerHour) + ' <small>₡/час</small>';
   if (countEl) countEl.textContent = 'ЗДАНИЙ: ' + owned;
   if (buildingEl) buildingEl.textContent = owned;
   if (catalogEl) {
@@ -83,12 +83,12 @@ function renderCatalog() {
       supermarket: 'Крупный супермаркет с высоким оборотом.',
       business_center: 'Современный деловой центр с высокой доходностью.'
     };
-    const incomePerSecond = Number(item.income_per_hour || 0) / 3600;
+    const hourlyIncome = Number(item.income_per_hour || 0);
     return `<article class="property-card">
       <div class="property-art"><div class="mini-building"></div><span>${String(index + 1).padStart(2,'0')}</span></div>
       <div class="property-info"><span class="tag">${item.business_type === 'office' ? 'СТАРТ' : 'ГОРОДСКОЙ БИЗНЕС'}</span>
       <h2>${item.name}</h2><p>${descriptions[item.business_type] || 'Новый объект недвижимости для твоего города.'}</p>
-      <div class="property-bottom"><strong>${format(item.purchase_price)} ₡</strong><span class="income-label">+${format(incomePerSecond)} ₡/сек</span>
+      <div class="property-bottom"><strong>${format(item.purchase_price)} ₡</strong><span class="income-label">+${format(hourlyIncome)} ₡/час</span>
       <button class="buy-building" data-id="${item.id}">Купить ↗</button></div></div></article>`;
   }).join('');
   refresh();
@@ -99,7 +99,7 @@ function applyServerProfile(data) {
   serverBalance = Number(data.player && data.player.balance || 0);
   lastServerSync = Date.now();
   owned = businesses.length;
-  income = businesses.reduce((sum, item) => sum + Number(item.income_per_hour || 0), 0) / 3600;
+  incomePerHour = businesses.reduce((sum, item) => sum + Number(item.income_per_hour || 0), 0);
   if (Array.isArray(data.catalog)) { catalog = data.catalog; renderCatalog(); }
   playerReady = true;
   refresh();
