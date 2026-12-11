@@ -18,6 +18,7 @@ const telegram = window.Telegram && window.Telegram.WebApp;
 let balance = 10000;
 let serverBalance = 10000;
 let lastServerSync = Date.now();
+let lastIncomeAtMs = Date.now();
 let owned = 0;
 let incomePerHour = 0;
 let catalog = [];
@@ -28,8 +29,9 @@ let addOwnedBuilding = null;
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
 function currentBalance() {
-  const elapsed = Math.max(0, (Date.now() - lastServerSync) / 1000);
-  return serverBalance + Math.floor(incomePerHour * elapsed / 3600);
+  const elapsedMs = Math.max(0, Date.now() - lastIncomeAtMs);
+  const completedHours = Math.floor(elapsedMs / 3600000);
+  return serverBalance + completedHours * incomePerHour;
 }
 
 function refresh() {
@@ -98,6 +100,10 @@ function applyServerProfile(data) {
   const businesses = Array.isArray(data.businesses) ? data.businesses : [];
   serverBalance = Number(data.player && data.player.balance || 0);
   lastServerSync = Date.now();
+  const savedIncomeTime = data.player && data.player.last_income_at
+    ? Date.parse(data.player.last_income_at)
+    : NaN;
+  lastIncomeAtMs = Number.isFinite(savedIncomeTime) ? savedIncomeTime : lastServerSync;
   owned = businesses.length;
   incomePerHour = businesses.reduce((sum, item) => sum + Number(item.income_per_hour || 0), 0);
   if (Array.isArray(data.catalog)) { catalog = data.catalog; renderCatalog(); }
