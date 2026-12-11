@@ -412,7 +412,7 @@ async function startCity() {
     // Ровная сетка кварталов: все участки находятся между дорогами.
     // 6×6 участков по центрам кварталов, без пересечения с проезжей частью.
     const gridCoords = [-75,-45,-15,15,45,75];
-    const propertyPositions = gridCoords.flatMap(z => gridCoords.map(x => [x,z]));
+    const propertyPositions = gridCoords.flatMap(z => gridCoords.filter(x => !(Math.abs(x) === 75 && Math.abs(z) === 75)).map(x => [x,z]));
     const propertyGroups = [];
     const propertyMarkers = [];
     const heightPattern = [13,10,12,16,14,11,15,18,20,24,12,17];
@@ -441,17 +441,23 @@ async function startCity() {
       catalog.slice(0,propertyPositions.length).forEach((item,index) => {
         let group = propertyGroups[index];
         const isOwned = propertyIsOwned(item.id);
+        const kind = String(item.business_type || '');
+        const typeColor = kind.startsWith('gas_station') ? 0x99713b :
+          kind.startsWith('cafe') ? 0x8c5a45 :
+          kind.startsWith('restaurant') ? 0x7d3940 :
+          kind.startsWith('car_wash') ? 0x317b89 :
+          kind.startsWith('entertainment_center') ? 0x65508e : 0x25303b;
         const p = propertyPositions[index], h = propertyHeights[index];
         if (!group) {
           if (!p || !h) return;
-          group = makeBuilding(p[0],p[1],7,h,7,isOwned ? 0x80663d : 0x25303b,isOwned);
+          group = makeBuilding(p[0],p[1],7,h,7,isOwned ? 0x80663d : typeColor,isOwned);
           group.userData.property = item;
           group.userData.isOwned = isOwned;
           group.children.forEach((child,i) => {
             if (i > 0 && child.userData) child.userData.propertyWindow = true;
           });
           propertyGroups[index] = group;
-          const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : 'ЗАКРЫТО',isOwned);
+          const marker = makeStatusMarker(isOwned ? 'ВАШ БИЗНЕС' : item.name.toUpperCase().slice(0,18),isOwned);
           marker.position.set(0,h+2.3,0);
           group.add(marker);
           propertyMarkers[index] = marker;
@@ -459,7 +465,7 @@ async function startCity() {
         group.userData.property = item;
         group.userData.isOwned = isOwned;
         const body = group.children[0];
-        if (body && body.material) body.material.color.setHex(isOwned ? 0x80663d : 0x25303b);
+        if (body && body.material) body.material.color.setHex(isOwned ? 0x80663d : typeColor);
         group.children.forEach(child => {
           if (child.userData && child.userData.propertyWindow && child.material) {
             child.material.color.setHex(isOwned ? 0xe0bd73 : 0x34414c);
