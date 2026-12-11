@@ -206,8 +206,9 @@ async function startCity() {
     scene.fog = new THREE.Fog(0x0b1521, 35, 115);
     const width = Math.max(host.clientWidth, 1);
     const height = Math.max(host.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 200);
-    camera.position.set(24, 22, 29);
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 400);
+    camera.up.set(0, 0, -1);
+    camera.position.set(0, 92, 0.01);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -219,11 +220,17 @@ async function startCity() {
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.enablePan = false;
-    controls.minDistance = 15;
-    controls.maxDistance = 65;
-    controls.maxPolarAngle = Math.PI * 0.48;
-    controls.target.set(0, 3, 0);
+    controls.enableRotate = false;
+    controls.enablePan = true;
+    controls.minDistance = 32;
+    controls.maxDistance = 150;
+    controls.minPolarAngle = 0.015;
+    controls.maxPolarAngle = 0.08;
+    controls.panSpeed = 1.15;
+    controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    controls.touches.ONE = THREE.TOUCH.PAN;
+    controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+    controls.target.set(0, 0, 0);
 
     scene.add(new THREE.HemisphereLight(0xb7d4ef, 0x18202b, 2.0));
     const sun = new THREE.DirectionalLight(0xffdfaa, 2.5);
@@ -232,14 +239,14 @@ async function startCity() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(120, 120),
+      new THREE.PlaneGeometry(240, 240),
       new THREE.MeshStandardMaterial({ color: 0x111c27, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.12;
     ground.receiveShadow = true;
     scene.add(ground);
-    const grid = new THREE.GridHelper(100, 50, 0x34485a, 0x253442);
+    const grid = new THREE.GridHelper(240, 120, 0x34485a, 0x253442);
     grid.position.y = -0.08;
     scene.add(grid);
 
@@ -250,10 +257,14 @@ async function startCity() {
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
-    road(0, 0, 120, 7);
-    road(0, 0, 7, 120);
-    road(0, 19, 120, 5);
-    road(19, 0, 5, 120);
+    road(0, 0, 240, 8);
+    road(0, 0, 8, 240);
+    for (let offset = -100; offset <= 100; offset += 40) {
+      if (offset !== 0) {
+        road(0, offset, 240, 5);
+        road(offset, 0, 5, 240);
+      }
+    }
 
     const palette = [0x29445a, 0x354b5e, 0x263a50, 0x405465, 0x1e3548];
     function makeBuilding(x, z, w, h, d, color, isOwned = false) {
@@ -291,25 +302,52 @@ async function startCity() {
     }
 
     const preset = [
-      [-13,-13,5,15,5],[-5,-14,4,10,5],[13,-13,6,19,6],[14,12,5,13,5],
-      [-14,13,6,11,5],[-5,14,4,8,4],[25,-7,5,17,5],[-25,7,5,14,5],
-      [26,15,6,10,6],[-25,-17,5,18,5]
+      [-13,-13,7,18,7],[-5,-14,5,12,6],[13,-13,8,25,8],[14,12,7,17,7],
+      [-14,13,8,15,7],[-5,14,6,11,6],[25,-7,7,21,7],[-25,7,7,17,7],
+      [26,15,8,14,8],[-25,-17,7,23,7],
+      [52,-52,8,26,8],[70,-52,7,18,7],[-52,-52,9,30,8],[-70,-52,7,17,7],
+      [52,52,8,20,8],[70,52,7,28,7],[-52,52,8,24,8],[-70,52,7,16,7],
+      [92,-12,8,22,8],[-92,18,8,25,8],[18,92,7,18,7],[-18,-92,8,27,8]
     ];
     preset.forEach((b, i) => makeBuilding(b[0], b[1], b[2], b[3], b[4], palette[i % palette.length]));
-    makeBuilding(5, 5, 5, 24, 5, 0x526477);
+    makeBuilding(5, 5, 7, 32, 7, 0x526477);
     const beacon = new THREE.Mesh(
       new THREE.SphereGeometry(0.35, 12, 12),
       new THREE.MeshBasicMaterial({ color: 0xd8b56a })
     );
-    beacon.position.set(5, 24.7, 5);
+    beacon.position.set(5, 32.7, 5);
     scene.add(beacon);
 
-    const positions = [[-7,-5],[8,-7],[-8,8],[8,10],[0,-10],[12,3]];
+    const positions = [
+      [-7,-5],[8,-7],[-8,8],[8,10],[0,-10],[12,3],
+      [32,-28],[48,-28],[-32,-28],[-48,-28],[32,28],[48,28],[-32,28],[-48,28],
+      [72,-28],[88,-28],[-72,28],[-88,28],[28,72],[-28,-72]
+    ];
     addOwnedBuilding = (number) => {
       const p = positions[(number - 1) % positions.length];
-      makeBuilding(p[0], p[1], 4, 7 + (number % 5), 4, 0x9b8050, true);
+      const height = 8 + (number % 6) * 2;
+      makeBuilding(p[0], p[1], 6, height, 6, 0x9b8050, true);
     };
     for (let i = 1; i <= owned; i++) addOwnedBuilding(i);
+
+    const zoomIn = document.getElementById('map-zoom-in');
+    const zoomOut = document.getElementById('map-zoom-out');
+    const centerMap = document.getElementById('map-center');
+    function setMapZoom(factor) {
+      const direction = camera.position.clone().sub(controls.target);
+      direction.multiplyScalar(factor);
+      const distance = THREE.MathUtils.clamp(direction.length(), controls.minDistance, controls.maxDistance);
+      direction.setLength(distance);
+      camera.position.copy(controls.target).add(direction);
+      controls.update();
+    }
+    if (zoomIn) zoomIn.addEventListener('click', () => setMapZoom(0.78));
+    if (zoomOut) zoomOut.addEventListener('click', () => setMapZoom(1.28));
+    if (centerMap) centerMap.addEventListener('click', () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 92, 0.01);
+      controls.update();
+    });
 
     function resize() {
       const w = Math.max(host.clientWidth, 1);
