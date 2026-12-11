@@ -19,6 +19,7 @@ let balance = 10000;
 let serverBalance = 10000;
 let lastServerSync = Date.now();
 let lastIncomeAtMs = Date.now();
+let incomeSyncTimer = null;
 let owned = 0;
 let incomePerHour = 0;
 let catalog = [];
@@ -108,6 +109,28 @@ function applyServerProfile(data) {
   if (Array.isArray(data.catalog)) { catalog = data.catalog; renderCatalog(); }
   playerReady = true;
   refresh();
+  scheduleIncomeSync();
+}
+
+function scheduleIncomeSync() {
+  if (incomeSyncTimer) clearTimeout(incomeSyncTimer);
+  if (!playerReady) return;
+  // Запрашиваем баланс в момент следующего полного часа, а не перерисовываем его каждую секунду.
+  const nextPayoutAt = lastIncomeAtMs + 60 * 60 * 1000;
+  const delay = Math.max(1000, nextPayoutAt - Date.now() + 1000);
+  incomeSyncTimer = setTimeout(syncServerProfile, delay);
+}
+
+async function syncServerProfile() {
+  if (!playerReady || purchasePending) return;
+  try {
+    const profile = await serverRequest('profile');
+    applyServerProfile(profile);
+  } catch (error) {
+    console.error('CAPITALIS hourly sync error:', error);
+    // При временной ошибке повторяем запрос через минуту.
+    incomeSyncTimer = setTimeout(syncServerProfile, 60000);
+  }
 }
 
 async function loadPlayerProfile() {
@@ -159,18 +182,12 @@ if (catalogEl) {
   });
 }
 
-setInterval(refresh, 1000);
-// Раз в минуту запрашиваем сервер. Сервер начисляет только полные часы,
-// поэтому баланс не может расти каждую секунду на клиенте.
-setInterval(async () => {
-  if (!playerReady || purchasePending) return;
-  try {
-    const profile = await serverRequest('profile');
-    applyServerProfile(profile);
-  } catch (error) {
-    console.error('CAPITALIS hourly sync error:', error);
+// При возвращении в игру проверяем сервер. Он начислит доход только за полные часы.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && playerReady && Date.now() >= lastIncomeAtMs + 3600000) {
+    syncServerProfile();
   }
-}, 60000);
+});
 refresh();
 loadPlayerProfile();
 
