@@ -276,14 +276,14 @@ async function startCity() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(240, 240),
+      new THREE.PlaneGeometry(140, 140),
       new THREE.MeshStandardMaterial({ color: 0x111c27, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.12;
     ground.receiveShadow = true;
     scene.add(ground);
-    const grid = new THREE.GridHelper(240, 120, 0x34485a, 0x253442);
+    const grid = new THREE.GridHelper(140, 70, 0x34485a, 0x253442);
     grid.position.y = -0.08;
     scene.add(grid);
 
@@ -294,12 +294,12 @@ async function startCity() {
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
-    road(0, 0, 240, 8);
-    road(0, 0, 8, 240);
-    for (let offset = -100; offset <= 100; offset += 40) {
+    road(0, 0, 140, 8);
+    road(0, 0, 8, 140);
+    for (let offset = -60; offset <= 60; offset += 30) {
       if (offset !== 0) {
-        road(0, offset, 240, 5);
-        road(offset, 0, 5, 240);
+        road(0, offset, 140, 5);
+        road(offset, 0, 5, 140);
       }
     }
 
@@ -339,12 +339,13 @@ async function startCity() {
     }
 
     const preset = [
-      [-13,-13,7,18,7],[-5,-14,5,12,6],[13,-13,8,25,8],[14,12,7,17,7],
-      [-14,13,8,15,7],[-5,14,6,11,6],[25,-7,7,21,7],[-25,7,7,17,7],
-      [26,15,8,14,8],[-25,-17,7,23,7],
-      [52,-52,8,26,8],[70,-52,7,18,7],[-52,-52,9,30,8],[-70,-52,7,17,7],
-      [52,52,8,20,8],[70,52,7,28,7],[-52,52,8,24,8],[-70,52,7,16,7],
-      [92,-12,8,22,8],[-92,18,8,25,8],[18,92,7,18,7],[-18,-92,8,27,8]
+      [-20,-20,7,18,7],[-11,-22,6,12,6],[12,-21,8,25,8],[22,-17,7,17,7],
+      [-22,13,8,15,7],[-12,22,6,11,6],[13,18,7,21,7],[23,22,7,17,7],
+      [-50,-20,8,22,8],[-42,-16,7,16,7],[-50,18,8,20,8],[-42,22,7,14,7],
+      [42,-22,8,24,8],[51,-18,7,18,7],[43,18,8,19,8],[52,22,7,26,7],
+      [-20,-50,8,23,8],[-12,-46,7,16,7],[15,-50,8,28,8],[23,-46,7,17,7],
+      [-20,43,8,20,8],[-12,50,7,17,7],[15,44,8,25,8],[23,51,7,16,7],
+      [-50,-50,8,21,8],[50,-50,8,22,8],[-50,50,8,24,8],[50,50,8,20,8]
     ];
     preset.forEach((b, i) => makeBuilding(b[0], b[1], b[2], b[3], b[4], palette[i % palette.length]));
     makeBuilding(5, 5, 7, 32, 7, 0x526477);
@@ -364,15 +365,15 @@ async function startCity() {
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x315b48, roughness: 1 });
     // Тротуары вдоль главных улиц.
     for (const offset of [-5.2, 5.2]) {
-      const curbA = new THREE.Mesh(new THREE.BoxGeometry(240, 0.18, 1.25), sidewalkMat);
+      const curbA = new THREE.Mesh(new THREE.BoxGeometry(140, 0.18, 1.25), sidewalkMat);
       curbA.position.set(0, 0.02, offset);
       scene.add(curbA);
-      const curbB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 240), sidewalkMat);
+      const curbB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 140), sidewalkMat);
       curbB.position.set(offset, 0.02, 0);
       scene.add(curbB);
     }
     // Прерывистая дорожная разметка.
-    for (let p = -112; p <= 112; p += 12) {
+    for (let p = -66; p <= 66; p += 9) {
       for (const z of [-0.18, 0.18]) {
         const dash = new THREE.Mesh(new THREE.BoxGeometry(5, 0.035, 0.12), lineMat);
         dash.position.set(p, 0.065, z);
@@ -397,7 +398,7 @@ async function startCity() {
       tree.add(crown);
       scene.add(tree);
     }
-    for (let p = -96; p <= 96; p += 16) {
+    for (let p = -56; p <= 56; p += 14) {
       addTree(p, 7.4, 0.85);
       addTree(p, -7.4, 0.85);
       addTree(7.4, p, 0.85);
@@ -435,8 +436,8 @@ async function startCity() {
       movingCars.push({ car, alongX, speed, offset, base: alongX ? z : x });
     }
     for (let i = 0; i < 8; i++) {
-      addCar(-105 + i * 29, i % 2 ? 1.65 : -1.65, true, carPaints[i % carPaints.length], i % 2 ? 4.2 : -3.6, i * 27);
-      addCar(i % 2 ? 1.65 : -1.65, -100 + i * 28, false, carPaints[(i + 2) % carPaints.length], i % 2 ? -3.2 : 3.8, i * 31);
+      addCar(-62 + i * 17, i % 2 ? 1.65 : -1.65, true, carPaints[i % carPaints.length], i % 2 ? 4.2 : -3.6, i * 27);
+      addCar(i % 2 ? 1.65 : -1.65, -62 + i * 17, false, carPaints[(i + 2) % carPaints.length], i % 2 ? -3.2 : 3.8, i * 31);
     }
 
     const skinMats = [0xc58f6b, 0xe0b18d, 0x91664f];
@@ -461,15 +462,15 @@ async function startCity() {
       scene.add(person);
     }
     for (let i = 0; i < 34; i++) {
-      const p = -102 + (i * 37 % 204);
+      const p = -56 + (i * 23 % 112);
       addPedestrian(p, i % 2 ? 8.2 : -8.2, i);
       if (i < 16) addPedestrian(i % 2 ? 8.2 : -8.2, p, i + 7);
     }
 
     const positions = [
-      [-7,-5],[8,-7],[-8,8],[8,10],[0,-10],[12,3],
-      [32,-28],[48,-28],[-32,-28],[-48,-28],[32,28],[48,28],[-32,28],[-48,28],
-      [72,-28],[88,-28],[-72,28],[-88,28],[28,72],[-28,-72]
+      [-10,-10],[10,-10],[-10,10],[10,10],[0,-22],[22,0],
+      [18,-18],[-18,-18],[18,18],[-18,18],[45,-18],[50,18],[-45,-18],[-50,18],
+      [18,45],[-18,-45],[48,45],[-48,-45],[0,48],[0,-48]
     ];
     addOwnedBuilding = (number) => {
       const p = positions[(number - 1) % positions.length];
@@ -517,7 +518,7 @@ async function startCity() {
       requestAnimationFrame(animate);
       const elapsed = trafficClock.getElapsedTime();
       for (const item of movingCars) {
-        const distance = ((elapsed * item.speed + item.offset + 120) % 240 + 240) % 240 - 120;
+        const distance = ((elapsed * item.speed + item.offset + 70) % 140 + 140) % 140 - 70;
         if (item.alongX) item.car.position.x = distance;
         else item.car.position.z = distance;
       }
