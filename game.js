@@ -717,7 +717,7 @@ async function startCity() {
       propertyInfo.innerHTML = '<button type="button" id="property-info-close" style="float:right;padding:5px 9px;background:#263342;color:#e8c77d">✕</button>' +
         '<div style="color:#d8b56a;font-size:9px;letter-spacing:2px;margin-bottom:7px">'+(isOwned?'ВАШ ОБЪЕКТ':'ОБЪЕКТ НЕДОСТУПЕН')+'</div>' +
         '<div style="font-size:19px;font-weight:700;margin-bottom:9px">'+item.name+'</div>' +
-        '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Статус</span><b style="color:'+(isOwned?'#e8c77d':'#aab4c2')+'">'+(isOwned?'КУПЛЕНО':'ЗАКРЫТО')+'</b></div>' +
+        '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Статус</span><b style="color:'+(isOwned?'#e8c77d':'#aab4c2')+'">'+(isOwned?'КУПЛЕНО':'ЗАКРЫТО • НЕ КУПЛЕНО')+'</b></div>' +
         '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Цена</span><b>'+format(item.purchase_price)+' ₡</b></div>' +
         '<div style="display:flex;justify-content:space-between;gap:10px;color:#c4ccd6;margin:5px 0"><span>Доход</span><b style="color:#9fc7ad">+'+format(item.income_per_hour)+' ₡/час</b></div>' +
         (isOwned?'<div style="margin-top:9px;color:#9fc7ad;font-size:10px">Здание принадлежит тебе и приносит доход.</div>':'<div style="margin-top:9px;color:#aab4c2;font-size:10px">Чтобы открыть объект, найди его в меню недвижимости и купи.</div>');
