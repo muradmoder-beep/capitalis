@@ -102,3 +102,12 @@ footer{display:none}
  .bottom-menu{left:auto;right:28px;transform:none}
  .bottom-menu:active{transform:scale(.97)}
 }
+
+
+/* Modern city HUD */
+.city-label{padding:9px 13px;border:1px solid #d8b56a42;border-radius:999px;background:rgba(9,16,25,.72);backdrop-filter:blur(14px);box-shadow:0 8px 24px #0005;letter-spacing:.16em}
+.map-controls button{border:1px solid #d8b56a66;border-radius:12px;background:linear-gradient(145deg,#1b2938eF,#0a111beF);backdrop-filter:blur(12px);box-shadow:0 8px 22px #0008,inset 0 1px #ffffff18;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.map-controls button:active{transform:scale(.93);background:#d8b56a;color:#10151d}
+.view-hint{padding:9px 14px;border:1px solid #ffffff16;border-radius:999px;background:rgba(8,14,22,.62);backdrop-filter:blur(12px);letter-spacing:.12em}
+.city-footer{border-top:1px solid #d8b56a24;background:linear-gradient(0deg,#070b12b8,transparent);text-shadow:0 2px 8px #000}
+#property-info{backdrop-filter:blur(18px);box-shadow:0 18px 48px #000b,inset 0 1px #ffffff12}
