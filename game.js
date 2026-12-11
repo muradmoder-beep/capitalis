@@ -237,12 +237,13 @@ async function startCity() {
     });
     const THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
     const { OrbitControls } = await import('https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js');
+    const { RoundedBoxGeometry } = await import('https://unpkg.com/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js');
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0b1521, 35, 115);
+    scene.fog = null; // Чистая видимость города даже на максимальном отдалении.
     const width = Math.max(host.clientWidth, 1);
     const height = Math.max(host.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 400);
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 800);
     camera.up.set(0, 0, 1);
     camera.position.set(0, 92, 0.01);
     camera.lookAt(0, 0, 0);
@@ -261,7 +262,7 @@ async function startCity() {
     controls.enableRotate = false;
     controls.enablePan = true;
     controls.minDistance = 32;
-    controls.maxDistance = 150;
+    controls.maxDistance = 260;
     controls.minPolarAngle = 1.50;
     controls.maxPolarAngle = 1.64;
     controls.panSpeed = 1.15;
@@ -284,9 +285,7 @@ async function startCity() {
     ground.position.y = -0.12;
     ground.receiveShadow = true;
     scene.add(ground);
-    const grid = new THREE.GridHelper(140, 70, 0x34485a, 0x253442);
-    grid.position.y = -0.08;
-    scene.add(grid);
+    // Убираем техническую сетку: вместо неё остаётся цельная городская поверхность.
 
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.9 });
     function road(x, z, w, d) {
@@ -308,35 +307,73 @@ async function startCity() {
     function makeBuilding(x, z, w, h, d, color, isOwned = false) {
       const group = new THREE.Group();
       group.position.set(x, 0, z);
+      const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.28, roughness: 0.48 });
       const body = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ color, metalness: 0.22, roughness: 0.55 })
+        new RoundedBoxGeometry(w, h, d, 3, 0.28),
+        bodyMat
       );
       body.position.y = h / 2;
       body.castShadow = true;
       body.receiveShadow = true;
       group.add(body);
 
+      // Нижний архитектурный пояс и верхний карниз делают силуэт менее «кубическим».
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0x172635, metalness: 0.55, roughness: 0.38 });
+      const podium = new THREE.Mesh(new RoundedBoxGeometry(w + 0.45, 0.65, d + 0.45, 3, 0.12), trimMat);
+      podium.position.y = 0.42;
+      podium.castShadow = true;
+      group.add(podium);
+      const crown = new THREE.Mesh(new RoundedBoxGeometry(w + 0.24, 0.42, d + 0.24, 3, 0.1), trimMat);
+      crown.position.y = h - 0.18;
+      group.add(crown);
+
       const windowMat = new THREE.MeshStandardMaterial({
-        color: isOwned ? 0xe0bd73 : 0x91b4c9,
-        emissive: isOwned ? 0x6b4815 : 0x1b3347,
-        emissiveIntensity: 0.5,
-        metalness: 0.35
+        color: isOwned ? 0xe7c77f : 0x8eafc2,
+        emissive: isOwned ? 0x6b4815 : 0x142b3b,
+        emissiveIntensity: isOwned ? 0.55 : 0.22,
+        metalness: 0.42,
+        roughness: 0.24
       });
-      for (let y = 2; y < h - 1; y += 2.5) {
-        for (let xx = -w / 2 + 0.8; xx < w / 2 - 0.4; xx += 1.35) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.8, 0.035), windowMat);
+      const floorStep = h > 20 ? 2.15 : 2.45;
+      for (let y = 1.65; y < h - 0.9; y += floorStep) {
+        // Главный фасад с более широкими окнами.
+        for (let xx = -w / 2 + 0.72; xx <= w / 2 - 0.72; xx += 1.35) {
+          const win = new THREE.Mesh(new RoundedBoxGeometry(0.82, 0.95, 0.055, 2, 0.035), windowMat);
           win.position.set(xx, y, d / 2 + 0.025);
           win.userData.propertyWindow = true;
           group.add(win);
         }
+        // Боковые окна добавляют объём при взгляде сверху под небольшим углом.
+        for (let zz = -d / 2 + 0.85; zz <= d / 2 - 0.85; zz += 1.45) {
+          const sideWin = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.95, 0.82, 2, 0.035), windowMat);
+          sideWin.position.set(w / 2 + 0.025, y, zz);
+          sideWin.userData.propertyWindow = true;
+          group.add(sideWin);
+        }
       }
+
+      // Тонкие вертикальные фасадные рёбра, как у современных офисных башен.
+      const finMat = new THREE.MeshStandardMaterial({ color: 0x9baeb8, metalness: 0.72, roughness: 0.3 });
+      for (const xx of [-w / 2 + 0.28, w / 2 - 0.28]) {
+        const fin = new THREE.Mesh(new RoundedBoxGeometry(0.13, Math.max(1,h - 1.2), 0.13, 2, 0.04), finMat);
+        fin.position.set(xx, h / 2, d / 2 + 0.08);
+        group.add(fin);
+      }
+
+      // Кровля с небольшими техническими блоками вместо плоской пустой крышки.
       const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.45, 0.35, d * 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x172432 })
+        new RoundedBoxGeometry(w * 0.58, 0.48, d * 0.58, 3, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x172432, metalness: 0.42, roughness: 0.5 })
       );
-      roof.position.y = h + 0.17;
+      roof.position.y = h + 0.18;
       group.add(roof);
+      const roofUnit = new THREE.Mesh(
+        new RoundedBoxGeometry(Math.max(1.1,w*0.22), 0.8, Math.max(1.1,d*0.22), 2, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x526575, metalness: 0.35, roughness: 0.55 })
+      );
+      roofUnit.position.set(0,h+0.75,0);
+      group.add(roofUnit);
+
       scene.add(group);
       return group;
     }
