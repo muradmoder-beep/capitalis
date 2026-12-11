@@ -29,9 +29,8 @@ let addOwnedBuilding = null;
 const format = (n) => Math.floor(n).toLocaleString('ru-RU');
 
 function currentBalance() {
-  const elapsedMs = Math.max(0, Date.now() - lastIncomeAtMs);
-  const completedHours = Math.floor(elapsedMs / 3600000);
-  return serverBalance + completedHours * incomePerHour;
+  // Баланс меняется только после ответа сервера, а не рассчитывается на телефоне.
+  return serverBalance;
 }
 
 function refresh() {
@@ -161,6 +160,17 @@ if (catalogEl) {
 }
 
 setInterval(refresh, 1000);
+// Раз в минуту запрашиваем сервер. Сервер начисляет только полные часы,
+// поэтому баланс не может расти каждую секунду на клиенте.
+setInterval(async () => {
+  if (!playerReady || purchasePending) return;
+  try {
+    const profile = await serverRequest('profile');
+    applyServerProfile(profile);
+  } catch (error) {
+    console.error('CAPITALIS hourly sync error:', error);
+  }
+}, 60000);
 refresh();
 loadPlayerProfile();
 
