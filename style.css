@@ -53,3 +53,11 @@ main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(340px,.8fr);gap:2
 @keyframes splash-building{0%,100%{filter:brightness(.75);transform:scaleY(.97)}50%{filter:brightness(1.35);transform:scaleY(1.015)}}
 @keyframes splash-windows{from{opacity:.25}to{opacity:.9}}
 @media(prefers-reduced-motion:reduce){.splash-content,.splash-content h1,.splash-emblem,.splash-skyline i,.splash-skyline i:after,.splash:after{animation:none!important}}
+
+
+/* Open city map: overhead exploration controls */
+.map-controls{position:absolute;z-index:4;right:14px;top:58px;display:flex;flex-direction:column;gap:7px}
+.map-controls button{width:38px;height:38px;padding:0;border:1px solid #d8b56a66;border-radius:9px;background:#101925e8;color:#e8c77d;font:700 22px Manrope;box-shadow:0 4px 16px #0007;touch-action:manipulation}
+.map-controls button:active{background:#d8b56a;color:#10151d}
+.city-view canvas{display:block;width:100%;height:100%;touch-action:none}
+@media(max-width:850px){.map-controls{top:58px;right:10px}.map-controls button{width:36px;height:36px}}
