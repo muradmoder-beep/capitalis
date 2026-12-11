@@ -238,7 +238,7 @@ async function startCity() {
     const width = Math.max(host.clientWidth, 1);
     const height = Math.max(host.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 400);
-    camera.up.set(0, 0, -1);
+    camera.up.set(0, 0, 1);
     camera.position.set(0, 92, 0.01);
     camera.lookAt(0, 0, 0);
 
@@ -257,8 +257,8 @@ async function startCity() {
     controls.enablePan = true;
     controls.minDistance = 32;
     controls.maxDistance = 150;
-    controls.minPolarAngle = 0.015;
-    controls.maxPolarAngle = 0.08;
+    controls.minPolarAngle = 1.50;
+    controls.maxPolarAngle = 1.64;
     controls.panSpeed = 1.15;
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
     controls.touches.ONE = THREE.TOUCH.PAN;
