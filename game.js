@@ -388,7 +388,17 @@ async function startCity() {
     animate();
   } catch (error) {
     console.error('CAPITALIS 3D city could not load:', error);
-    if (notice) notice.textContent = 'Город загружается в упрощённом режиме. Покупки доступны.';
+    // Keep the city visible even when WebGL or a 3D CDN is unavailable.
+    if (host) {
+      host.innerHTML = '';
+      const fallback = document.createElement('div');
+      fallback.className = 'city-fallback';
+      fallback.innerHTML = '<div class="fallback-road fallback-road-a"></div><div class="fallback-road fallback-road-b"></div><div class="fallback-blocks">' +
+        Array.from({length: 28}, (_, i) => '<div class="fallback-building" style="--h:' + (48 + ((i * 37) % 115)) + 'px;--w:' + (25 + ((i * 13) % 25)) + 'px;--x:' + ((i % 7) * 14) + '%;--y:' + (Math.floor(i / 7) * 25) + '%"><i></i></div>').join('') +
+        '</div><div class="fallback-center">CAPITALIS <span>ГОРОД</span></div>';
+      host.appendChild(fallback);
+    }
+    if (notice) notice.textContent = '3D-графика недоступна — включён облегчённый вид города. ' + (error && error.message ? error.message : '');
   } finally {
   }
 }
