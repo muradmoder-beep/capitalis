@@ -166,6 +166,10 @@ async function loadPlayerProfile() {
   }
   telegram.ready();
   telegram.expand();
+  // Не позволяем вертикальным свайпам по карте сворачивать Mini App в Telegram.
+  if (typeof telegram.disableVerticalSwipes === 'function') {
+    telegram.disableVerticalSwipes();
+  }
   try {
     const profile = await serverRequest('profile');
     applyServerProfile(profile);
