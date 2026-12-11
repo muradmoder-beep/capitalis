@@ -52,7 +52,7 @@
     <main>
       <section class="city-view" aria-label="Трёхмерный город">
         <div class="city-label"><span class="live-dot"></span> CAPITALIS CITY <span class="separator">/</span> ЦЕНТР</div>
-        <div id="city"></div>
+        <div id="city"><div class="city-fallback" aria-label="Город загружается"><div class="fallback-road fallback-road-a"></div><div class="fallback-road fallback-road-b"></div><div class="fallback-blocks"><div class="fallback-building" style="--h:45px"><i></i></div><div class="fallback-building" style="--h:82px"><i></i></div><div class="fallback-building" style="--h:119px"><i></i></div><div class="fallback-building" style="--h:56px"><i></i></div><div class="fallback-building" style="--h:93px"><i></i></div><div class="fallback-building" style="--h:130px"><i></i></div><div class="fallback-building" style="--h:67px"><i></i></div><div class="fallback-building" style="--h:104px"><i></i></div><div class="fallback-building" style="--h:141px"><i></i></div><div class="fallback-building" style="--h:78px"><i></i></div><div class="fallback-building" style="--h:115px"><i></i></div><div class="fallback-building" style="--h:52px"><i></i></div><div class="fallback-building" style="--h:89px"><i></i></div><div class="fallback-building" style="--h:126px"><i></i></div><div class="fallback-building" style="--h:63px"><i></i></div></div><div class="fallback-center">CAPITALIS <span>ГОРОД</span></div></div></div>
         <div class="view-hint">ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ · МАСШТАБИРУЙ КАРТУ</div>
         <div class="map-controls" aria-label="Управление картой">
           <button type="button" id="map-zoom-in" aria-label="Приблизить">+</button>
@@ -85,7 +85,7 @@
       requestAnimationFrame(function(){
         var css=document.createElement("link");
         css.rel="stylesheet";
-        css.href="./style.css?v=20261211-cityfix3";
+        css.href="./style.css?v=20261211-cityfix4";
         document.head.appendChild(css);
       });
     });
@@ -98,6 +98,6 @@
   <script type="importmap">
     {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
   </script>
-  <script type="module" src="./game.js?v=20261211-31"></script>
+  <script type="module" src="./game.js?v=20261211-32"></script>
 </body>
 </html>
