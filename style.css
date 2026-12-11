@@ -111,3 +111,15 @@ footer{display:none}
 .view-hint{padding:9px 14px;border:1px solid #ffffff16;border-radius:999px;background:rgba(8,14,22,.62);backdrop-filter:blur(12px);letter-spacing:.12em}
 .city-footer{border-top:1px solid #d8b56a24;background:linear-gradient(0deg,#070b12b8,transparent);text-shadow:0 2px 8px #000}
 #property-info{backdrop-filter:blur(18px);box-shadow:0 18px 48px #000b,inset 0 1px #ffffff12}
+
+
+/* Instant city placeholder: remains visible if the 3D library is slow or unavailable. */
+.city-fallback{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,#172b3c 0%,#26394a 48%,#17232d 49%,#101820 100%);perspective:700px}
+.city-fallback .fallback-road{position:absolute;background:#303b45;box-shadow:0 0 0 2px #59636b}
+.city-fallback .fallback-road-a{width:130%;height:54px;left:-15%;top:56%;transform:rotate(-8deg)}
+.city-fallback .fallback-road-b{height:130%;width:48px;left:48%;top:-15%;transform:rotate(9deg)}
+.city-fallback .fallback-blocks{position:absolute;inset:12% 5% 17%;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);gap:12px;transform:rotateX(9deg)}
+.city-fallback .fallback-building{position:relative;align-self:end;justify-self:center;width:70%;height:var(--h);max-height:100%;background:linear-gradient(90deg,#263b4c,#506779 48%,#263a4b);border:1px solid #8395a1;border-radius:3px 3px 0 0;box-shadow:9px 8px 0 #0b141d}
+.city-fallback .fallback-building i{position:absolute;inset:8px 5px;background:repeating-linear-gradient(0deg,transparent 0 12px,#d8b56a 13px 15px),repeating-linear-gradient(90deg,transparent 0 12px,#d8b56a 13px 15px);opacity:.65}
+.city-fallback .fallback-center{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 145px);text-align:center;color:#e8c77f;font:800 18px Arial;letter-spacing:.22em;text-shadow:0 3px 15px #000}
+.city-fallback .fallback-center span{display:block;margin-top:6px;color:#d5dce4;font-size:9px;letter-spacing:.3em}
