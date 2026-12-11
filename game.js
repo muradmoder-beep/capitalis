@@ -8,7 +8,7 @@ const balanceEl = $('#balance');
 const incomeEl = $('#income');
 const countEl = $('#owned-count');
 const buildingEl = $('#building-stat');
-const buyButton = $('#buy-button');
+const catalogEl = $('#catalog-list');
 const notice = $('#notice');
 
 const SUPABASE_FUNCTION_URL = 'https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/capitalis-telegram';
@@ -20,7 +20,7 @@ let serverBalance = 10000;
 let lastServerSync = Date.now();
 let owned = 0;
 let income = 0;
-let catalogId = 1;
+let catalog = [];
 let playerReady = false;
 let purchasePending = false;
 let addOwnedBuilding = null;
@@ -38,11 +38,14 @@ function refresh() {
   if (incomeEl) incomeEl.innerHTML = income + ' <small>₡/сек</small>';
   if (countEl) countEl.textContent = 'ЗДАНИЙ: ' + owned;
   if (buildingEl) buildingEl.textContent = owned;
-  if (buyButton) {
-    buyButton.disabled = !playerReady || purchasePending || balance < 2500;
-    buyButton.textContent = !playerReady ? 'Подключение...' :
-      purchasePending ? 'Покупаем...' :
-      balance < 2500 ? 'Недостаточно средств' : 'Купить здание ↗';
+  if (catalogEl) {
+    catalogEl.querySelectorAll('.buy-building').forEach((button) => {
+      const item = catalog.find((entry) => Number(entry.id) === Number(button.dataset.id));
+      button.disabled = !playerReady || purchasePending || !item || balance < Number(item.purchase_price);
+      button.textContent = !playerReady ? 'Подключение...' :
+        purchasePending ? 'Покупаем...' :
+        !item || balance < Number(item.purchase_price) ? 'Недостаточно средств' : 'Купить ↗';
+    });
   }
 }
 
@@ -70,13 +73,34 @@ async function serverRequest(action, extra = {}) {
   return data;
 }
 
+function renderCatalog() {
+  if (!catalogEl) return;
+  catalogEl.innerHTML = catalog.map((item, index) => {
+    const descriptions = {
+      office: 'Небольшое здание для начала городской империи.',
+      cafe: 'Уютная кофейня с постоянным потоком посетителей.',
+      shop: 'Магазин повседневных товаров в оживлённом районе.',
+      supermarket: 'Крупный супермаркет с высоким оборотом.',
+      business_center: 'Современный деловой центр с высокой доходностью.'
+    };
+    const incomePerSecond = Number(item.income_per_hour || 0) / 3600;
+    return `<article class="property-card">
+      <div class="property-art"><div class="mini-building"></div><span>${String(index + 1).padStart(2,'0')}</span></div>
+      <div class="property-info"><span class="tag">${item.business_type === 'office' ? 'СТАРТ' : 'ГОРОДСКОЙ БИЗНЕС'}</span>
+      <h2>${item.name}</h2><p>${descriptions[item.business_type] || 'Новый объект недвижимости для твоего города.'}</p>
+      <div class="property-bottom"><strong>${format(item.purchase_price)} ₡</strong><span class="income-label">+${format(incomePerSecond)} ₡/сек</span>
+      <button class="buy-building" data-id="${item.id}">Купить ↗</button></div></div></article>`;
+  }).join('');
+  refresh();
+}
+
 function applyServerProfile(data) {
   const businesses = Array.isArray(data.businesses) ? data.businesses : [];
   serverBalance = Number(data.player && data.player.balance || 0);
   lastServerSync = Date.now();
   owned = businesses.length;
   income = businesses.reduce((sum, item) => sum + Number(item.income_per_hour || 0), 0) / 3600;
-  if (Array.isArray(data.catalog) && data.catalog.length) catalogId = Number(data.catalog[0].id);
+  if (Array.isArray(data.catalog)) { catalog = data.catalog; renderCatalog(); }
   playerReady = true;
   refresh();
 }
@@ -103,19 +127,22 @@ async function loadPlayerProfile() {
   }
 }
 
-if (buyButton) {
-  buyButton.addEventListener('click', async () => {
-    if (!playerReady || purchasePending) return;
-    if (currentBalance() < 2500) {
-      if (notice) notice.textContent = 'Недостаточно средств для покупки.';
+if (catalogEl) {
+  catalogEl.addEventListener('click', async (event) => {
+    const button = event.target.closest('.buy-building');
+    if (!button || !playerReady || purchasePending) return;
+    const selected = catalog.find((item) => Number(item.id) === Number(button.dataset.id));
+    if (!selected) return;
+    if (currentBalance() < Number(selected.purchase_price)) {
+      if (notice) notice.textContent = 'Недостаточно средств для этой покупки.';
       return;
     }
     purchasePending = true;
     refresh();
     try {
-      const result = await serverRequest('purchase', { catalogId });
-      applyServerProfile({ player: result.player, businesses: result.businesses });
-      if (notice) notice.textContent = 'Покупка сохранена! Офис приносит доход даже после выхода из игры.';
+      const result = await serverRequest('purchase', { catalogId: Number(selected.id) });
+      applyServerProfile({ player: result.player, businesses: result.businesses, catalog });
+      if (notice) notice.textContent = 'Покупка сохранена! Доход будет начисляться и после выхода из игры.';
       if (addOwnedBuilding) addOwnedBuilding(owned);
     } catch (error) {
       console.error('CAPITALIS purchase error:', error);
