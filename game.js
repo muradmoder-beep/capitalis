@@ -353,7 +353,118 @@ async function startCity() {
       new THREE.MeshBasicMaterial({ color: 0xd8b56a })
     );
     beacon.position.set(5, 32.7, 5);
+
     scene.add(beacon);
+
+    // Городская инфраструктура: разметка, тротуары, деревья, машины и пешеходы.
+    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.95 });
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0xd8d0b8, roughness: 0.8 });
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x253d35, roughness: 1 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x60452f, roughness: 1 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x315b48, roughness: 1 });
+    // Тротуары вдоль главных улиц.
+    for (const offset of [-5.2, 5.2]) {
+      const curbA = new THREE.Mesh(new THREE.BoxGeometry(240, 0.18, 1.25), sidewalkMat);
+      curbA.position.set(0, 0.02, offset);
+      scene.add(curbA);
+      const curbB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 240), sidewalkMat);
+      curbB.position.set(offset, 0.02, 0);
+      scene.add(curbB);
+    }
+    // Прерывистая дорожная разметка.
+    for (let p = -112; p <= 112; p += 12) {
+      for (const z of [-0.18, 0.18]) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(5, 0.035, 0.12), lineMat);
+        dash.position.set(p, 0.065, z);
+        scene.add(dash);
+      }
+      for (const x of [-0.18, 0.18]) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 5), lineMat);
+        dash.position.set(x, 0.065, p);
+        scene.add(dash);
+      }
+    }
+
+    function addTree(x, z, scale = 1) {
+      const tree = new THREE.Group();
+      tree.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.22 * scale, 1.4 * scale, 6), trunkMat);
+      trunk.position.y = 0.7 * scale;
+      tree.add(trunk);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(0.85 * scale, 7, 6), leafMat);
+      crown.position.y = 1.8 * scale;
+      crown.castShadow = true;
+      tree.add(crown);
+      scene.add(tree);
+    }
+    for (let p = -96; p <= 96; p += 16) {
+      addTree(p, 7.4, 0.85);
+      addTree(p, -7.4, 0.85);
+      addTree(7.4, p, 0.85);
+      addTree(-7.4, p, 0.85);
+    }
+
+    const carPaints = [0xc7cbd0, 0x25384a, 0x8d3430, 0xd4b56e, 0x1d242b, 0x496b72];
+    const movingCars = [];
+    function addCar(x, z, alongX, color, speed, offset = 0) {
+      const car = new THREE.Group();
+      const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.32 });
+      const glass = new THREE.MeshStandardMaterial({ color: 0x182b39, metalness: 0.45, roughness: 0.22 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.85, 1.25), paint);
+      body.position.y = 0.68;
+      car.add(body);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.68, 1.05), glass);
+      cabin.position.set(-0.12, 1.35, 0);
+      car.add(cabin);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.95 });
+      for (const wx of [-0.82, 0.82]) for (const wz of [-0.68, 0.68]) {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 8), wheelMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(wx, 0.35, wz);
+        car.add(wheel);
+      }
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6ae });
+      for (const side of [-0.38, 0.38]) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.22), lampMat);
+        lamp.position.set(1.36, 0.72, side);
+        car.add(lamp);
+      }
+      if (!alongX) car.rotation.y = Math.PI / 2;
+      car.position.set(x, 0, z);
+      scene.add(car);
+      movingCars.push({ car, alongX, speed, offset, base: alongX ? z : x });
+    }
+    for (let i = 0; i < 8; i++) {
+      addCar(-105 + i * 29, i % 2 ? 1.65 : -1.65, true, carPaints[i % carPaints.length], i % 2 ? 4.2 : -3.6, i * 27);
+      addCar(i % 2 ? 1.65 : -1.65, -100 + i * 28, false, carPaints[(i + 2) % carPaints.length], i % 2 ? -3.2 : 3.8, i * 31);
+    }
+
+    const skinMats = [0xc58f6b, 0xe0b18d, 0x91664f];
+    const coatMats = [0x334b63, 0x7b493b, 0x3f6656, 0x4b4c62, 0x9b8050];
+    function addPedestrian(x, z, index) {
+      const person = new THREE.Group();
+      const coat = new THREE.MeshStandardMaterial({ color: coatMats[index % coatMats.length], roughness: 0.9 });
+      const skin = new THREE.MeshStandardMaterial({ color: skinMats[index % skinMats.length], roughness: 0.95 });
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.85, 6), coat);
+      torso.position.y = 0.78;
+      person.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 7, 6), skin);
+      head.position.y = 1.35;
+      person.add(head);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x202936, roughness: 1 });
+      for (const side of [-0.12, 0.12]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.55, 5), legMat);
+        leg.position.set(side, 0.25, 0);
+        person.add(leg);
+      }
+      person.position.set(x, 0, z);
+      scene.add(person);
+    }
+    for (let i = 0; i < 34; i++) {
+      const p = -102 + (i * 37 % 204);
+      addPedestrian(p, i % 2 ? 8.2 : -8.2, i);
+      if (i < 16) addPedestrian(i % 2 ? 8.2 : -8.2, p, i + 7);
+    }
 
     const positions = [
       [-7,-5],[8,-7],[-8,8],[8,10],[0,-10],[12,3],
@@ -401,8 +512,15 @@ async function startCity() {
     }
     // Повторно выставляем размер после первого кадра, когда Telegram применит layout.
     requestAnimationFrame(resize);
+    const trafficClock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
+      const elapsed = trafficClock.getElapsedTime();
+      for (const item of movingCars) {
+        const distance = ((elapsed * item.speed + item.offset + 120) % 240 + 240) % 240 - 120;
+        if (item.alongX) item.car.position.x = distance;
+        else item.car.position.z = distance;
+      }
       controls.update();
       renderer.render(scene, camera);
     }
