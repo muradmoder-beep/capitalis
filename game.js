@@ -11,6 +11,26 @@ const buildingEl = $('#building-stat');
 const catalogEl = $('#catalog-list');
 const notice = $('#notice');
 const splash = $('#splash');
+
+const gameRoot = document.getElementById('game');
+const openMenuButton = document.getElementById('open-menu');
+const closeMenuButton = document.getElementById('close-menu');
+function setMenuOpen(open) {
+  if (!gameRoot || !openMenuButton) return;
+  gameRoot.classList.toggle('menu-open', open);
+  openMenuButton.setAttribute('aria-expanded', String(open));
+  const symbol = openMenuButton.querySelector('.menu-symbol');
+  const label = openMenuButton.querySelector('.menu-copy strong');
+  const chevron = openMenuButton.querySelector('.menu-chevron');
+  if (symbol) symbol.textContent = open ? '✕' : '☰';
+  if (label) label.textContent = open ? 'ЗАКРЫТЬ' : 'МЕНЮ';
+  if (chevron) chevron.textContent = open ? '↓' : '↑';
+}
+if (openMenuButton) openMenuButton.addEventListener('click', () => {
+  setMenuOpen(!gameRoot.classList.contains('menu-open'));
+});
+if (closeMenuButton) closeMenuButton.addEventListener('click', () => setMenuOpen(false));
+
 const splashStartedAt = Date.now();
 
 const SUPABASE_FUNCTION_URL = 'https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/capitalis-telegram';
