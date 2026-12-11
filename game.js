@@ -244,8 +244,8 @@ async function startCity() {
     const width = Math.max(host.clientWidth, 1);
     const height = Math.max(host.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 800);
-    camera.up.set(0, 0, 1);
-    camera.position.set(0, 92, 0.01);
+    camera.up.set(0, 1, 0);
+    camera.position.set(0, 88, 34);
     camera.lookAt(0, 0, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -261,10 +261,10 @@ async function startCity() {
     controls.enableDamping = true;
     controls.enableRotate = false;
     controls.enablePan = true;
-    controls.minDistance = 32;
-    controls.maxDistance = 190;
-    controls.minPolarAngle = 1.50;
-    controls.maxPolarAngle = 1.64;
+    controls.minDistance = 58;
+    controls.maxDistance = 122;
+    controls.minPolarAngle = 0.34;
+    controls.maxPolarAngle = 0.62;
     controls.panSpeed = 1.15;
     controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
     controls.touches.ONE = THREE.TOUCH.PAN;
@@ -278,7 +278,7 @@ async function startCity() {
     scene.add(sun);
 
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(180, 180),
+      new THREE.PlaneGeometry(520, 520),
       new THREE.MeshStandardMaterial({ color: 0x111c27, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
@@ -294,12 +294,12 @@ async function startCity() {
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
-    road(0, 0, 140, 8);
-    road(0, 0, 8, 140);
-    for (let offset = -60; offset <= 60; offset += 30) {
+    road(0, 0, 220, 8);
+    road(0, 0, 8, 220);
+    for (let offset = -90; offset <= 90; offset += 30) {
       if (offset !== 0) {
-        road(0, offset, 140, 5);
-        road(offset, 0, 5, 140);
+        road(0, offset, 220, 5);
+        road(offset, 0, 5, 220);
       }
     }
 
@@ -389,6 +389,13 @@ async function startCity() {
     ];
 
     preset.forEach((b, i) => makeBuilding(b[0], b[1], b[2], b[3], b[4], palette[i % palette.length]));
+    // Дополнительные кварталы за пределами центра: город продолжается за кадром.
+    const outerDistrict = [
+      [-76,-72,9,24,9],[-60,-76,8,18,8],[-30,-76,10,29,9],[0,-76,9,21,9],[30,-76,10,26,9],[60,-76,9,19,9],[76,-60,8,25,9],
+      [-76,60,9,22,9],[-60,76,8,20,8],[-30,76,10,27,9],[0,76,9,18,9],[30,76,10,30,9],[60,76,9,23,9],[76,60,8,19,9],
+      [-76,0,8,17,8],[76,0,8,21,8]
+    ];
+    outerDistrict.forEach((b,i)=>makeBuilding(b[0],b[1],b[2],b[3],b[4],palette[(i+2)%palette.length]));
 
     // Отдельные участки: купленные здания и закрытые объекты каталога.
     const propertyPositions = [[-34,-34],[-16,-34],[16,-34],[34,-34],[-34,34],[-16,34],[16,34],[34,34],[-48,0],[48,0]];
@@ -476,15 +483,15 @@ async function startCity() {
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x315b48, roughness: 1 });
     // Тротуары вдоль главных улиц.
     for (const offset of [-5.2, 5.2]) {
-      const curbA = new THREE.Mesh(new THREE.BoxGeometry(140, 0.18, 1.25), sidewalkMat);
+      const curbA = new THREE.Mesh(new THREE.BoxGeometry(220, 0.18, 1.25), sidewalkMat);
       curbA.position.set(0, 0.02, offset);
       scene.add(curbA);
-      const curbB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 140), sidewalkMat);
+      const curbB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.18, 220), sidewalkMat);
       curbB.position.set(offset, 0.02, 0);
       scene.add(curbB);
     }
     // Прерывистая дорожная разметка.
-    for (let p = -66; p <= 66; p += 9) {
+    for (let p = -105; p <= 105; p += 9) {
       for (const z of [-0.18, 0.18]) {
         const dash = new THREE.Mesh(new THREE.BoxGeometry(5, 0.035, 0.12), lineMat);
         dash.position.set(p, 0.065, z);
@@ -509,7 +516,7 @@ async function startCity() {
       tree.add(crown);
       scene.add(tree);
     }
-    for (let p = -56; p <= 56; p += 14) {
+    for (let p = -96; p <= 96; p += 14) {
       addTree(p, 7.4, 0.85);
       addTree(p, -7.4, 0.85);
       addTree(7.4, p, 0.85);
@@ -518,37 +525,86 @@ async function startCity() {
 
     const carPaints = [0xc7cbd0, 0x25384a, 0x8d3430, 0xd4b56e, 0x1d242b, 0x496b72];
     const movingCars = [];
-    function addCar(x, z, alongX, color, speed, offset = 0) {
+    function addCar(x, z, color, speed, route) {
       const car = new THREE.Group();
       const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.32 });
       const glass = new THREE.MeshStandardMaterial({ color: 0x182b39, metalness: 0.45, roughness: 0.22 });
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.85, 1.25), paint);
-      body.position.y = 0.68;
-      car.add(body);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.68, 1.05), glass);
-      cabin.position.set(-0.12, 1.35, 0);
-      car.add(cabin);
+      const body = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.85, 1.25, 2, 0.12), paint);
+      body.position.y = 0.68; car.add(body);
+      const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.35, 0.68, 1.05, 2, 0.12), glass);
+      cabin.position.set(-0.12, 1.35, 0); car.add(cabin);
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.95 });
       for (const wx of [-0.82, 0.82]) for (const wz of [-0.68, 0.68]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.16, 8), wheelMat);
-        wheel.rotation.x = Math.PI / 2;
-        wheel.position.set(wx, 0.35, wz);
-        car.add(wheel);
+        wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.35, wz); car.add(wheel);
       }
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe6ae });
       for (const side of [-0.38, 0.38]) {
         const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.22), lampMat);
-        lamp.position.set(1.36, 0.72, side);
-        car.add(lamp);
+        lamp.position.set(1.36, 0.72, side); car.add(lamp);
       }
-      if (!alongX) car.rotation.y = Math.PI / 2;
-      car.position.set(x, 0, z);
-      scene.add(car);
-      movingCars.push({ car, alongX, speed, offset, base: alongX ? z : x });
+      car.position.set(x,0,z); scene.add(car);
+      movingCars.push({car,route,speed,index:0,wait:0});
     }
-    for (let i = 0; i < 8; i++) {
-      addCar(-62 + i * 17, i % 2 ? 1.65 : -1.65, true, carPaints[i % carPaints.length], i % 2 ? 4.2 : -3.6, i * 27);
-      addCar(i % 2 ? 1.65 : -1.65, -62 + i * 17, false, carPaints[(i + 2) % carPaints.length], i % 2 ? -3.2 : 3.8, i * 31);
+
+    // Сервисные точки с подъездами и парковочными местами — у машин появились понятные цели.
+    const serviceStops = [
+      {name:'АЗС CAPITAL',type:'gas',x:30,z:39,color:0xc59b50},
+      {name:'АВТОМОЙКА',type:'wash',x:-30,z:39,color:0x4b9aa6},
+      {name:'КАФЕ И ЕДА',type:'food',x:30,z:-39,color:0xc87948},
+      {name:'МАРКЕТ',type:'shop',x:-30,z:-39,color:0x719a72}
+    ];
+    function makeServicePoint(site) {
+      const group=new THREE.Group(); group.position.set(site.x,0,site.z);
+      const base=new THREE.Mesh(new RoundedBoxGeometry(13,0.55,9,3,0.18),new THREE.MeshStandardMaterial({color:0x27333d,roughness:.85}));
+      base.position.y=.28; group.add(base);
+      const shop=new THREE.Mesh(new RoundedBoxGeometry(7,3.5,5,3,.25),new THREE.MeshStandardMaterial({color:site.color,metalness:.18,roughness:.58}));
+      shop.position.set(-2,2,0); shop.castShadow=true; group.add(shop);
+      const roof=new THREE.Mesh(new RoundedBoxGeometry(8,0.45,6,3,.12),new THREE.MeshStandardMaterial({color:0x172431,metalness:.25,roughness:.5}));
+      roof.position.set(-2,4,0); group.add(roof);
+      const windowMat=new THREE.MeshStandardMaterial({color:0xe8d6a4,emissive:0x72552a,emissiveIntensity:.5});
+      const windowMesh=new THREE.Mesh(new RoundedBoxGeometry(3,1.25,.12,2,.06),windowMat);
+      windowMesh.position.set(-2,2.1,2.56); group.add(windowMesh);
+      if(site.type==='gas') {
+        for(const px of [2.3,5]) {
+          const pump=new THREE.Mesh(new RoundedBoxGeometry(.85,1.8,.8,3,.12),new THREE.MeshStandardMaterial({color:0xe5e8e8,metalness:.25}));
+          pump.position.set(px,1,1.7); group.add(pump);
+          const hose=new THREE.Mesh(new THREE.TorusGeometry(.32,.055,6,12,Math.PI),new THREE.MeshStandardMaterial({color:0x15191e}));
+          hose.rotation.z=Math.PI/2; hose.position.set(px+.45,1.15,1.65); group.add(hose);
+        }
+      } else if(site.type==='wash') {
+        const arch=new THREE.Mesh(new THREE.BoxGeometry(5,.35,.35),new THREE.MeshStandardMaterial({color:0x8bd2dc,metalness:.3}));
+        arch.position.set(4,3,0); group.add(arch);
+        for(const px of [2,6]) {const pillar=new THREE.Mesh(new THREE.BoxGeometry(.3,3,.3),new THREE.MeshStandardMaterial({color:0x8bd2dc}));pillar.position.set(px,1.5,0);group.add(pillar);}
+      } else {
+        const awning=new THREE.Mesh(new THREE.BoxGeometry(7,.3,1.1),new THREE.MeshStandardMaterial({color:site.color}));
+        awning.position.set(-2,3.25,3); group.add(awning);
+      }
+      const parkingMat=new THREE.MeshStandardMaterial({color:0x3b4650});
+      const parking=new THREE.Mesh(new THREE.BoxGeometry(7,.08,5),parkingMat);
+      parking.position.set(3,.08,-3); group.add(parking);
+      scene.add(group);
+      // Подъездная полоса от магистрали до въезда.
+      const access=new THREE.Mesh(new THREE.BoxGeometry(5,.07,9),roadMat);
+      access.position.set(site.x,0.015,site.z+(site.z>0?-7:7)); scene.add(access);
+      const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#f0d18c';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(site.name,256,78);
+      const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+      const sign=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+      sign.scale.set(10,2.5,1);sign.position.set(-2,6,0);group.add(sign);
+      return {x:site.x+3,z:site.z-3};
+    }
+    const serviceDestinations=serviceStops.map(makeServicePoint);
+    const routes=[
+      [{x:-90,z:-1.7},{x:-30,z:-1.7},{x:-30,z:-30},{x:30,z:-30},{x:30,z:-1.7},{x:30,z:32},{x:33,z:36,dwell:5},{x:33,z:32},{x:90,z:32},{x:90,z:-1.7},{x:30,z:-1.7},{x:-30,z:-1.7}],
+      [{x:90,z:1.7},{x:30,z:1.7},{x:30,z:30},{x:-30,z:30},{x:-30,z:1.7},{x:-30,z:32},{x:-27,z:36,dwell:4},{x:-27,z:32},{x:-90,z:32},{x:-90,z:1.7},{x:-30,z:1.7},{x:30,z:1.7}],
+      [{x:-90,z:-31.7},{x:-30,z:-31.7},{x:30,z:-31.7},{x:30,z:-36},{x:33,z:-36,dwell:6},{x:33,z:-36},{x:90,z:-31.7},{x:90,z:31.7},{x:30,z:31.7},{x:-30,z:31.7},{x:-90,z:31.7}],
+      [{x:90,z:31.7},{x:30,z:31.7},{x:-30,z:31.7},{x:-30,z:-36},{x:-27,z:-36,dwell:5},{x:-27,z:-36},{x:-90,z:-31.7},{x:-90,z:31.7},{x:90,z:31.7}]
+    ];
+    for(let i=0;i<8;i++){
+      const route=routes[i%routes.length].map(p=>({...p}));
+      const start=route[0];
+      addCar(start.x+(i%3)*5,start.z+(i%2?0:0),carPaints[i%carPaints.length],3.2+(i%3)*.65,route);
     }
 
     const skinMats = [0xc58f6b, 0xe0b18d, 0x91664f];
@@ -639,7 +695,7 @@ async function startCity() {
     if (zoomOut) zoomOut.addEventListener('click', () => setMapZoom(1.28));
     if (centerMap) centerMap.addEventListener('click', () => {
       controls.target.set(0, 0, 0);
-      camera.position.set(0, 92, 0.01);
+      camera.position.set(0, 88, 34);
       controls.update();
     });
 
@@ -661,14 +717,30 @@ async function startCity() {
     const trafficClock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const elapsed = trafficClock.getElapsedTime();
-      for (const item of movingCars) {
-        const distance = ((elapsed * item.speed + item.offset + 70) % 140 + 140) % 140 - 70;
-        if (item.alongX) item.car.position.x = distance;
-        else item.car.position.z = distance;
+      const dt=Math.min(trafficClock.getDelta(),0.05);
+      for(const item of movingCars){
+        if(item.wait>0){item.wait-=dt;continue;}
+        const target=item.route[item.index];
+        const dx=target.x-item.car.position.x,dz=target.z-item.car.position.z;
+        const distance=Math.hypot(dx,dz);
+        const step=item.speed*dt;
+        if(distance<=step+0.08){
+          item.car.position.x=target.x;item.car.position.z=target.z;
+          item.index=(item.index+1)%item.route.length;
+          const next=item.route[item.index];
+          if(target.dwell)item.wait=target.dwell;
+          if(next){
+            const ndx=next.x-target.x,ndz=next.z-target.z;
+            item.car.rotation.y=Math.atan2(-ndz,ndx);
+          }
+        }else{
+          item.car.position.x+=dx/distance*step;
+          item.car.position.z+=dz/distance*step;
+          item.car.rotation.y=Math.atan2(-dz,dx);
+        }
       }
       controls.update();
-      renderer.render(scene, camera);
+      renderer.render(scene,camera);
     }
     animate();
   } catch (error) {
