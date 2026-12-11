@@ -110,7 +110,22 @@ function renderCatalog() {
       cafe: 'Уютная кофейня с постоянным потоком посетителей.',
       shop: 'Магазин повседневных товаров в оживлённом районе.',
       supermarket: 'Крупный супермаркет с высоким оборотом.',
-      business_center: 'Современный деловой центр с высокой доходностью.'
+      business_center: 'Современный деловой центр с высокой доходностью.',
+      gas_station_1: 'Заправка с постоянным потоком автомобилистов.',
+      gas_station_2: 'Премиальная автозаправочная станция.',
+      gas_station_3: 'Крупная фирменная АЗС CAPITAL.',
+      cafe_1: 'Небольшое уютное кафе.',
+      cafe_2: 'Кафе в оживлённом городском квартале.',
+      cafe_3: 'Премиальное кафе с высоким потоком гостей.',
+      restaurant_1: 'Городской ресторан с постоянными посетителями.',
+      restaurant_2: 'Ресторан с панорамным залом.',
+      restaurant_3: 'Флагманский ресторан CAPITAL.',
+      car_wash_1: 'Компактная автомойка.',
+      car_wash_2: 'Автомойка с несколькими постами.',
+      car_wash_3: 'Премиальный комплекс ухода за автомобилями.',
+      entertainment_center_1: 'Развлекательный центр с игровыми зонами.',
+      entertainment_center_2: 'Большой семейный центр отдыха.',
+      entertainment_center_3: 'Крупный развлекательный комплекс CAPITAL.'
     };
     const hourlyIncome = Number(item.income_per_hour || 0);
     return `<article class="property-card">
@@ -261,7 +276,7 @@ async function startCity() {
     controls.enableRotate = false;
     controls.enablePan = true;
     controls.minDistance = 66;
-    controls.maxDistance = 108;
+    controls.maxDistance = 150;
     controls.minPolarAngle = 1.16;
     controls.maxPolarAngle = 1.34;
     controls.panSpeed = 1.15;
@@ -271,7 +286,7 @@ async function startCity() {
     controls.target.set(0, 6, 0);
     controls.update();
     // Не даём перетаскиванием увести камеру за пределы игровой городской зоны.
-    const cityPanLimit = 32;
+    const cityPanLimit = 72;
     function keepCameraInsideCity() {
       const oldX = controls.target.x;
       const oldZ = controls.target.z;
@@ -394,30 +409,14 @@ async function startCity() {
       return group;
     }
 
-    const preset = [
-      [-20,-20,7,18,7],[-11,-22,6,12,6],[12,-21,8,25,8],[22,-17,7,17,7],
-      [-22,13,8,15,7],[-12,22,6,11,6],[13,18,7,21,7],[23,22,7,17,7],
-      [-50,-20,8,22,8],[-42,-16,7,16,7],[-50,18,8,20,8],[-42,22,7,14,7],
-      [42,-22,8,24,8],[51,-18,7,18,7],[43,18,8,19,8],[52,22,7,26,7],
-      [-20,-50,8,23,8],[-12,-46,7,16,7],[15,-50,8,28,8],[23,-46,7,17,7],
-      [-20,43,8,20,8],[-12,50,7,17,7],[15,44,8,25,8],[23,51,7,16,7],
-      [-50,-50,8,21,8],[50,-50,8,22,8],[-50,50,8,24,8],[50,50,8,20,8]
-    ];
-
-    preset.forEach((b, i) => makeBuilding(b[0], b[1], b[2], b[3], b[4], palette[i % palette.length]));
-    // Дополнительные кварталы за пределами центра: город продолжается за кадром.
-    const outerDistrict = [
-      [-76,-72,9,24,9],[-60,-76,8,18,8],[-30,-76,10,29,9],[0,-76,9,21,9],[30,-76,10,26,9],[60,-76,9,19,9],[76,-60,8,25,9],
-      [-76,60,9,22,9],[-60,76,8,20,8],[-30,76,10,27,9],[0,76,9,18,9],[30,76,10,30,9],[60,76,9,23,9],[76,60,8,19,9],
-      [-76,0,8,17,8],[76,0,8,21,8]
-    ];
-    outerDistrict.forEach((b,i)=>makeBuilding(b[0],b[1],b[2],b[3],b[4],palette[(i+2)%palette.length]));
-
-    // Отдельные участки: купленные здания и закрытые объекты каталога.
-    const propertyPositions = [[-42,-42],[-16,-42],[16,-42],[42,-42],[-42,42],[-16,42],[16,42],[42,42],[-48,12],[48,12]];
+    // Ровная сетка кварталов: все участки находятся между дорогами.
+    // 6×6 участков по центрам кварталов, без пересечения с проезжей частью.
+    const gridCoords = [-75,-45,-15,15,45,75];
+    const propertyPositions = gridCoords.flatMap(z => gridCoords.map(x => [x,z]));
     const propertyGroups = [];
     const propertyMarkers = [];
-    const propertyHeights = [13,10,12,16,14,11,15,18,20,24];
+    const heightPattern = [13,10,12,16,14,11,15,18,20,24,12,17];
+    const propertyHeights = propertyPositions.map((_,i) => heightPattern[i % heightPattern.length]);
     function makeStatusMarker(label, ownedStatus) {
       const canvas = document.createElement('canvas');
       canvas.width = 512; canvas.height = 128;
@@ -439,7 +438,7 @@ async function startCity() {
       return ownedBusinesses.some(item => Number(item.catalog_id) === Number(catalogId));
     }
     function updatePropertyBuildings() {
-      catalog.slice(0,10).forEach((item,index) => {
+      catalog.slice(0,propertyPositions.length).forEach((item,index) => {
         let group = propertyGroups[index];
         const isOwned = propertyIsOwned(item.id);
         const p = propertyPositions[index], h = propertyHeights[index];
@@ -479,6 +478,15 @@ async function startCity() {
         group.add(marker);
         propertyMarkers[index] = marker;
       });
+      // Свободные участки заполняем городскими зданиями, чтобы кварталы не выглядели пустыми.
+      if (catalog.length) {
+        for (let i = catalog.length; i < propertyPositions.length; i++) {
+          if (propertyGroups[i]) continue;
+          const p = propertyPositions[i];
+          const h = 9 + (i % 5) * 3;
+          propertyGroups[i] = makeBuilding(p[0],p[1],8,h,8,palette[i % palette.length]);
+        }
+      }
     }
     refreshCityProperties = updatePropertyBuildings;
     refreshCityProperties();
@@ -565,10 +573,10 @@ async function startCity() {
 
     // Сервисные точки с подъездами и парковочными местами — у машин появились понятные цели.
     const serviceStops = [
-      {name:'АЗС CAPITAL',type:'gas',x:43,z:43,color:0xc59b50},
-      {name:'АВТОМОЙКА',type:'wash',x:-43,z:43,color:0x4b9aa6},
-      {name:'КАФЕ И ЕДА',type:'food',x:43,z:-43,color:0xc87948},
-      {name:'МАРКЕТ',type:'shop',x:-43,z:-43,color:0x719a72}
+      {name:'АЗС CAPITAL',type:'gas',x:75,z:75,color:0xc59b50},
+      {name:'АВТОМОЙКА',type:'wash',x:-75,z:75,color:0x4b9aa6},
+      {name:'КАФЕ И ЕДА',type:'food',x:75,z:-75,color:0xc87948},
+      {name:'МАРКЕТ',type:'shop',x:-75,z:-75,color:0x719a72}
     ];
     function makeServicePoint(site) {
       const group=new THREE.Group(); group.position.set(site.x,0,site.z);
