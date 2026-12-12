@@ -201,6 +201,14 @@
     });
     renderSelected();
   }
+  // Tapping the open ground closes the building card; taps on buildings and HUD controls are preserved.
+  const villageFrame=$("villageGrid")?.closest(".village-frame");
+  villageFrame?.addEventListener("click",event=>{
+    if(editMode||!hasBuildingSelection)return;
+    if(event.target.closest(".building,.village-hud,.selected-panel"))return;
+    hasBuildingSelection=false;
+    renderVillage();
+  });
   function renderSelected() {
     const panel=$("selectedPanel");
     if(!hasBuildingSelection){panel?.classList.remove("is-visible");return;}
