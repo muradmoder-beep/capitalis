@@ -247,6 +247,43 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       campFlag.add(box(.34,.055,.055,materials.gold,.25,-.08,.025));
       campFlag.add(sphere(.07,materials.gold,.25,0,.045));
       g.add(campFlag);g.userData.campFlag=campFlag;
+      // Three stylized camp sentries give the army camp a lively, readable silhouette.
+      const troopFigures=[];
+      const makeCampTrooper=(kind,x,z)=>{
+        const figure=new THREE.Group();
+        const giant=kind==="giant",archer=kind==="archer";
+        const scale=giant?1.18:.82;
+        figure.scale.setScalar(scale);
+        figure.position.set(x,0,z);
+        const tunic=giant?materials.redRoof:(archer?materials.leaf:materials.plaster);
+        const body=box(giant?.48:.3,giant?.62:.43,.24,tunic,0,.68,0);
+        figure.add(body);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(giant?.2:.145,10,8),materials.white);
+        head.position.set(0,1.12,0);head.castShadow=true;figure.add(head);
+        const helmet=new THREE.Mesh(new THREE.SphereGeometry(giant?.22:.17,10,7,0,Math.PI*2,0,Math.PI*.58),giant?materials.wood:materials.gold);
+        helmet.position.set(0,1.2,0);helmet.castShadow=true;figure.add(helmet);
+        for(const sx of [-.105,.105]){
+          const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.34,7),materials.wood);
+          leg.position.set(sx,.22,0);leg.castShadow=true;figure.add(leg);
+          const boot=box(.14,.1,.23,materials.dark,sx,.07,.045);figure.add(boot);
+        }
+        const arm=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.38,7),tunic);
+        arm.position.set(archer?.24:.22,.76,.02);arm.rotation.z=-.42;figure.add(arm);
+        if(archer){
+          const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,6,12,Math.PI),materials.wood);
+          bow.position.set(.36,.78,.13);bow.rotation.z=Math.PI/2;figure.add(bow);
+          beam(.36,.78,.14,.025,.42,.025,materials.gold);
+        }else{
+          const sword=box(.065,.48,.055,materials.metal,.3,.92,.1);
+          sword.rotation.z=-.28;figure.add(sword);
+          const hilt=box(.22,.055,.07,materials.gold,.3,.69,.1);hilt.rotation.z=-.28;figure.add(hilt);
+        }
+        g.add(figure);troopFigures.push(figure);
+      };
+      makeCampTrooper("fighter",-1.18,1.25);
+      makeCampTrooper("archer",0,1.42);
+      makeCampTrooper("giant",1.18,1.25);
+      g.userData.troopFigures=troopFigures;
     }else if(type==="townhall"){
       // Town hall is a small fortified keep, clearly larger and more elaborate than utility buildings.
       g.add(box(W*.82,1.15,D*.76,materials.plaster,0,.95,0));
@@ -471,7 +508,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
-    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.campFlag||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.campFlag||obj.userData.troopFigures||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
     // Keep DOM hit areas aligned whenever the building layer is rebuilt.
     updateGridOverlay();updateBuildingHitTargets();
   }
@@ -735,7 +772,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       if(!reducedMotion){
         if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;
         if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
-        if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
+        if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;
+        if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++)data.troopFigures[n].position.y=.018+Math.sin(t*1.5+n*1.7)*.018;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
         if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
         if(data.archerTarget)data.archerTarget.rotation.z=Math.sin(t*.9+obj.position.z)*.12;
         if(data.mortarTube)data.mortarTube.rotation.x=-.48+Math.sin(t*.8+obj.position.x)*.009;
