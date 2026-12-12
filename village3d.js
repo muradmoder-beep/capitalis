@@ -38,17 +38,21 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function makeBuilding(type,w,h){
     const g=new THREE.Group(),W=Math.max(1,w)*1.04,D=Math.max(1,h)*1.04;
+    const add=(o,x=0,y=0,z=0)=>{o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+    const cyl=(rt,rb,height,m,x=0,y=0,z=0,n=12)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,n),m),x,y,z);
+    const sphere=(r,m,x=0,y=0,z=0)=>add(new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m),x,y,z);
+    const beam=(x,y,z,wid,hei,dep,m,rz=0)=>{const o=box(wid,hei,dep,m,x,y,z);o.rotation.z=rz;g.add(o);return o;};
     g.add(box(W,.2,D,materials.stone,0,.1,0));
     g.add(box(W*.9,.2,D*.9,materials.stoneDark,0,.28,0));
-    const bodyH=type==="wall"?.8:type==="cannon"?.55:1.15;
     if(type==="wall"){
       g.add(box(W*.92,.8,D*.92,materials.stone,0,.78,0));
       for(let x=-W*.36;x<=W*.36;x+=W*.24)g.add(box(.19,.28,D*.98,materials.white,x,1.22,0));
     }else if(type==="cannon"){
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.56,.68,.5,10),materials.metal)).position.y=.65;
-      const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.19,.25,1.15,10),materials.dark);
-      barrel.rotation.x=Math.PI/2.8;barrel.position.set(0,1.02,-.35);barrel.castShadow=true;g.add(barrel);
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,12),materials.metal);rim.position.set(0,1.28,-.85);rim.rotation.x=Math.PI/2.8;g.add(rim);
+      cyl(.68,.78,.5,materials.metal,0,.65,0,12);
+      cyl(.52,.62,.18,materials.dark,0,.98,0,12);
+      const barrel=cyl(.24,.29,1.2,materials.dark,0,1.25,-.28,12);barrel.rotation.x=Math.PI/2.8;
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,8,14),materials.metal);rim.position.set(0,1.52,-.78);rim.rotation.x=Math.PI/2.8;g.add(rim);
+      for(const sx of [-.72,.72])g.add(box(.18,.36,.25,materials.wood,sx,.48,0));
     }else if(type==="archertower"){
       g.add(box(W*.72,.45,D*.72,materials.wood,0,.42,0));
       g.add(box(W*.48,2.1,D*.48,materials.plaster,0,1.55,0));
@@ -56,38 +60,110 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       roof(g,W*.82,D*.82,.72,materials.redRoof,2.82);
       g.add(box(.12,.85,.12,materials.dark,0,3.55,0));
       g.add(box(.85,.12,.08,materials.gold,.35,3.75,0));
+      for(const sx of [-.35,.35])g.add(box(.08,.55,.08,materials.wood,sx,2.1,.42));
     }else if(type==="mortar"){
-      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.55,12),materials.metal)).position.y=.48;
-      const tube=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,1.25,12),materials.dark);
-      tube.position.set(0,1.2,-.12);tube.rotation.x=-.48;g.add(tube);
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.26,.06,8,14),materials.metal);rim.position.set(0,1.68,-.35);g.add(rim);
-    }else if(type==="armycamp"){
-      const tent=new THREE.Mesh(new THREE.ConeGeometry(Math.min(W,D)*.58,2.15,4),materials.redRoof);
-      tent.position.y=1.15;tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
-      g.add(box(.12,1.05,.12,materials.wood,0,1.15,D*.35));
-      g.add(box(.72,.12,.05,materials.gold,.32,1.48,D*.35));
-      for(const sx of [-.38,.38])g.add(box(.14,.55,.14,materials.wood,sx,.45,.2));
-    }else if(type==="goldstorage"||type==="elixirstorage"){
-      const liquid=type==="elixirstorage";
-      const m=liquid?materials.purple:materials.gold;
-      const drum=new THREE.Mesh(new THREE.CylinderGeometry(.55,.65,1.3,12),m);drum.position.y=.95;drum.castShadow=true;g.add(drum);
-      for(const y of [.48,.95,1.42]){const band=new THREE.Mesh(new THREE.TorusGeometry(.59,.055,7,16),materials.wood);band.position.y=y;g.add(band);}
-      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.13,12),liquid?materials.purpleLight:materials.goldRoof);cap.position.y=1.67;g.add(cap);
-    }else{
-      const body=new THREE.Mesh(new THREE.BoxGeometry(W*.78,bodyH,D*.78),type==="townhall"?materials.plaster:materials.wood);
-      body.position.y=.35+bodyH/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
-      if(type==="townhall"){
-        g.add(box(.34,.95,.18,materials.dark,0,.85,D*.4));
-        for(const sx of [-.38,.38]){g.add(box(.38,1.25,.42,materials.plaster,sx,.95,-D*.12));roof(g,.6,.62,.65,materials.redRoof,.95);}
-        roof(g,W*.95,D*.95,.95,materials.redRoof,1.35);
-        const flag=new THREE.Group();flag.position.set(0,2.4,0);flag.add(box(.045,.8,.045,materials.gold,0,.4,0));const cloth=box(.48,.27,.035,materials.redRoof,.22,.64,0);flag.add(cloth);g.add(flag);g.userData.flag=flag;
-      }else{
-        roof(g,W*.98,D*.98,.82,type==="elixir"?materials.purple:type==="goldmine"?materials.goldRoof:materials.redRoof,1.05);
-        g.add(box(.35,.68,.08,materials.dark,0,.66,D*.405));
-        if(type==="elixir"){const orb=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),materials.water);orb.position.set(.48,1.85,-.25);g.add(orb);g.userData.orb=orb;}
-        if(type==="goldmine"){const pick=box(.75,.08,.08,materials.gold,.45,1.7,-.3);pick.rotation.z=.45;g.add(pick);}
-        if(type==="barracks"){for(const x of [-.48,.48])g.add(box(.22,.32,.08,materials.glass,x,.95,D*.4));}
+      cyl(.92,1.02,.58,materials.metal,0,.48,0,14);
+      cyl(.72,.78,.2,materials.dark,0,.86,0,14);
+      const tube=cyl(.28,.36,1.25,materials.dark,0,1.22,-.12,12);tube.rotation.x=-.48;
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,14),materials.metal);rim.position.set(0,1.68,-.35);g.add(rim);
+    }else if(type==="barracks"){
+      // A military timber barrack: broad wooden hall, stone foundation and a fortified red roof.
+      g.add(box(W*.86,.18,D*.86,materials.wood,0,.42,0));
+      g.add(box(W*.78,1.22,D*.72,materials.plaster,0,1.08,0));
+      for(const sx of [-W*.38,W*.38])g.add(box(.16,1.28,.16,materials.wood,sx,1.08,D*.38));
+      for(const z of [-D*.25,D*.25])g.add(box(W*.8,.12,.12,materials.wood,0,1.63,z));
+      roof(g,W*.98,D*.94,.9,materials.redRoof,1.65);
+      g.add(box(.38,.72,.12,materials.dark,0,.83,D*.37));
+      g.add(box(.12,.58,.08,materials.gold,.12,.8,D*.44));
+      for(const sx of [-.43,.43]){
+        g.add(box(.28,.34,.08,materials.glass,sx,1.12,D*.37));
+        g.add(box(.34,.07,.12,materials.wood,sx,1.12,D*.42));
       }
+      beam(-.52,1.86,-.38,.8,.09,.09,materials.gold,-.55);
+      beam(.52,1.86,-.38,.8,.09,.09,materials.gold,.55);
+      g.add(box(.1,.55,.1,materials.metal,0,2.05,-.2));
+      g.add(box(.48,.25,.04,materials.redRoof,.25,2.15,-.2));
+    }else if(type==="goldmine"){
+      // Open mine entrance with timber headframe, visible gold ore and a short minecart track.
+      g.add(box(W*.86,.18,D*.82,materials.wood,0,.42,0));
+      g.add(box(W*.66,.85,D*.18,materials.dark,0,.88,-D*.2));
+      g.add(box(W*.72,.16,D*.12,materials.wood,0,1.35,-D*.2));
+      for(const sx of [-W*.34,W*.34]){
+        g.add(box(.14,1.55,.14,materials.wood,sx,1.2,-D*.2));
+        beam(sx,1.78,-D*.2,.2,.16,.2,materials.gold);
+      }
+      beam(0,1.92,-D*.2,W*.9,.18,.18,materials.wood);
+      cyl(.11,.11,.95,materials.metal,0,1.55,-D*.2,10).rotation.z=Math.PI/2;
+      for(const sx of [-.36,.36])cyl(.14,.14,.12,materials.metal,sx,1.55,-D*.2,10);
+      // Ore piles and gold nuggets beside the mine mouth.
+      const ore1=new THREE.Mesh(new THREE.DodecahedronGeometry(.34,0),materials.stoneDark);add(ore1,-.48,.55,.48);
+      const ore2=new THREE.Mesh(new THREE.DodecahedronGeometry(.28,0),materials.gold);add(ore2,-.55,.62,.42);
+      sphere(.17,materials.gold,.52,.52,.42);sphere(.12,materials.gold,.7,.48,.32);
+      for(let i=0;i<3;i++)g.add(box(.09,.08,.72,materials.wood,-.25+i*.22,.38,.72));
+      g.add(box(.16,.42,.12,materials.dark,0,.72,D*.39));
+    }else if(type==="elixir"){
+      // Elixir collector: glass reservoir, purple liquid, pipes, gauges and a small pump.
+      g.add(box(W*.84,.18,D*.82,materials.metal,0,.42,0));
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.35,16),materials.glass);add(tank,0,1.15,0);
+      const liquid=new THREE.Mesh(new THREE.CylinderGeometry(.385,.43,.82,16),materials.purple);add(liquid,0,.93,0);
+      cyl(.49,.49,.12,materials.metal,0,1.88,0,16);
+      cyl(.49,.49,.12,materials.metal,0,.47,0,16);
+      for(const y of [.72,1.35]){const band=new THREE.Mesh(new THREE.TorusGeometry(.46,.045,8,18),materials.metal);band.position.y=y;g.add(band);}
+      beam(-.58,.95,0,.12,.95,.12,materials.metal);
+      beam(-.58,1.42,0,.5,.1,.1,materials.metal);
+      const pipe=cyl(.075,.075,.7,materials.metal,.52,1.12,-.1,10);pipe.rotation.z=Math.PI/2;
+      cyl(.16,.16,.18,materials.gold,.65,.7,.18,10);
+      sphere(.2,materials.purpleLight,.12,1.95,.05);
+      g.add(box(.34,.2,.34,materials.dark,.52,.52,.25));
+    }else if(type==="goldstorage"){
+      // Reinforced gold vault: squat golden silo with heavy hoops and a locked hatch.
+      const drum=new THREE.Mesh(new THREE.CylinderGeometry(.65,.72,1.45,14),materials.gold);add(drum,0,1.02,0);
+      for(const y of [.42,.78,1.35,1.72]){const band=new THREE.Mesh(new THREE.TorusGeometry(.66,.065,8,18),materials.wood);band.position.y=y;g.add(band);}
+      cyl(.68,.68,.16,materials.goldRoof,0,1.8,0,14);
+      g.add(box(.42,.48,.1,materials.wood,0,.95,D*.56));
+      g.add(box(.16,.2,.08,materials.gold,.05,.95,D*.62));
+      for(const sx of [-.35,.35])g.add(box(.1,.55,.1,materials.metal,sx,.9,D*.48));
+      sphere(.16,materials.gold,.42,1.9,-.15);
+    }else if(type==="elixirstorage"){
+      // Purple elixir vault: rounded glass tank with luminous liquid and metal braces.
+      const tank=new THREE.Mesh(new THREE.SphereGeometry(.78,18,14),materials.glass);tank.scale.y=.92;add(tank,0,1.18,0);
+      const liquid=new THREE.Mesh(new THREE.SphereGeometry(.7,18,14),materials.purple);liquid.scale.y=.9;add(liquid,0,1.12,0);
+      for(const sx of [-.48,.48])g.add(box(.12,1.42,.12,materials.metal,sx,1.16,0));
+      for(const z of [-.48,.48])g.add(box(.12,1.42,.12,materials.metal,0,1.16,z));
+      cyl(.28,.28,.2,materials.metal,0,1.98,0,12);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(.27,12,8),materials.purpleLight);add(cap,0,2.1,0);
+      const tap=cyl(.09,.09,.42,materials.metal,.72,.78,0,10);tap.rotation.z=Math.PI/2;
+      g.add(box(.22,.32,.12,materials.wood,.76,.54,.12));
+    }else if(type==="armycamp"){
+      // Outdoor troop camp with two canvas tents, supply crates and a campfire.
+      for(const sx of [-.52,.52]){
+        const tent=new THREE.Mesh(new THREE.ConeGeometry(.58,1.45,4),sx<0?materials.redRoof:materials.plaster);
+        tent.position.set(sx,.98,-.08);tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
+        g.add(box(.2,.58,.06,materials.dark,sx,.45,.48));
+        beam(sx,1.72,-.08,.1,.22,.1,materials.wood);
+      }
+      g.add(box(.5,.36,.42,materials.wood,0,.48,.62));
+      g.add(box(.18,.4,.18,materials.gold,-.72,.48,.25));
+      g.add(box(.18,.4,.18,materials.gold,.72,.48,.25));
+      cyl(.32,.32,.12,materials.stoneDark,0,.37,-.72,10);
+      const flame=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,7),materials.gold);add(flame,0,.68,-.72);
+      beam(0,2.1,-.25,.08,.8,.08,materials.wood);
+      g.add(box(.52,.28,.04,materials.gold,.25,2.27,-.25));
+    }else if(type==="townhall"){
+      // Town hall is a small fortified keep, clearly larger and more elaborate than utility buildings.
+      g.add(box(W*.82,1.15,D*.76,materials.plaster,0,.95,0));
+      for(const sx of [-W*.38,W*.38]){
+        g.add(box(.48,1.55,.5,materials.stoneDark,sx,1.15,-D*.16));
+        roof(g,.62,.66,.72,materials.redRoof,1.75);
+        g.add(box(.18,.5,.18,materials.gold,sx,2.55,-D*.16));
+      }
+      g.add(box(.42,.92,.16,materials.dark,0,.86,D*.39));
+      g.add(box(.08,.48,.08,materials.gold,.12,.8,D*.46));
+      roof(g,W*.96,D*.9,1.05,materials.redRoof,1.65);
+      const flag=new THREE.Group();flag.position.set(0,2.72,0);flag.add(box(.045,.8,.045,materials.gold,0,.4,0));flag.add(box(.48,.27,.035,materials.redRoof,.22,.64,0));g.add(flag);g.userData.flag=flag;
+    }else{
+      g.add(box(W*.78,1.15,D*.78,materials.wood,0,.95,0));
+      roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
     }
     g.scale.setScalar(w<=1?.92:(w<=2?.88:.90));
     return g;
