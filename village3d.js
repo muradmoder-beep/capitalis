@@ -205,6 +205,25 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(box(W*.78,1.15,D*.78,materials.wood,0,.95,0));
       roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
     }
+    // Shared cartoon craftsmanship: a raised stone footing, warm trim and rounded corner studs.
+    if(type!=="wall"){
+      const footing=materials.stoneDark;
+      g.add(box(W*.96,.12,.12,footing,0,.34,D*.46));
+      g.add(box(W*.96,.12,.12,footing,0,.34,-D*.46));
+      g.add(box(.12,.12,D*.82,footing,W*.46,.34,0));
+      g.add(box(.12,.12,D*.82,footing,-W*.46,.34,0));
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        const corner=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),materials.white);
+        corner.position.set(sx*W*.455,.39,sz*D*.455);corner.castShadow=true;g.add(corner);
+      }
+      // A small front-facing wooden sign gives utility buildings a readable, storybook finish.
+      if(!["cannon","mortar","archertower"].includes(type)){
+        const sign=box(.42,.22,.07,materials.wood,0,1.72,D*.49);
+        sign.rotation.z=0;
+        const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.095,0),type==="elixir"||type==="elixirstorage"?materials.purpleLight:materials.gold);
+        emblem.position.set(0,1.73,D*.535);emblem.castShadow=true;g.add(emblem);
+      }
+    }
     // Upgrade tiers add small, world-space craftsmanship details without changing footprints.
     if(type!=="wall"&&level>=2){
       const tierMat=level>=5?materials.gold:materials.goldRoof;
