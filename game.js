@@ -18,6 +18,8 @@
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
   let pendingBuild=null;
   let toastTimeout = null;
+  const MAP_WIDTH=20, MAP_HEIGHT=16;
+  let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
 
   const catalog = [
     {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото"},
@@ -55,7 +57,7 @@
   const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
   function fitsBuilding(x,y,w,h,ignoreId=null){
-    if(x<0||y<0||x+w>10||y+h>8)return false;
+    if(x<0||y<0||x+w>MAP_WIDTH||y+h>MAP_HEIGHT)return false;
     return !state.buildings.some(other=>{
       if(ignoreId!==null&&String(other.id)===String(ignoreId))return false;
       const [ow,oh]=footprint(other),ox=Number(other.x)||0,oy=Number(other.y)||0;
@@ -68,7 +70,7 @@
       const prior=state.buildings.slice(0,index);
       const overlaps=prior.some(o=>{const [ow,oh]=footprint(o),ox=Number(o.x)||0,oy=Number(o.y)||0;return x<ox+ow&&x+w>ox&&y<oy+oh&&y+h>oy;});
       if(!overlaps&&fitsBuilding(x,y,w,h,b.id))return;
-      outer: for(let yy=0;yy<=8-h;yy++)for(let xx=0;xx<=10-w;xx++){
+      outer: for(let yy=0;yy<=MAP_HEIGHT-h;yy++)for(let xx=0;xx<=MAP_WIDTH-w;xx++){
         if(fitsBuilding(xx,yy,w,h,b.id)){b.x=xx;b.y=yy;break outer;}
       }
     });
@@ -97,25 +99,70 @@
     return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+'<path d="M37 42q23-16 46 0v33L60 91 37 75Z" fill="'+c[1]+'" stroke="#563c32" stroke-width="3"/><path d="M37 42v33L60 91V58Z" fill="'+c[2]+'"/><path d="M60 58 83 42v33L60 91Z" fill="'+c[1]+'"/><ellipse cx="60" cy="42" rx="23" ry="10" fill="'+c[0]+'" stroke="#563c32" stroke-width="3"/><path d="M38 52q22 13 44 0M38 68q22 13 44 0" fill="none" stroke="'+(barrel?"#e9c2ff":"#f5d88b")+'" stroke-width="4"/><path d="M50 38h20" stroke="#fff4d0" stroke-width="3"/><path d="M44 32 60 25 76 32" fill="none" stroke="#fff1cb" stroke-width="2"/></svg>';
   }
 
+  function setEditMode(active){
+    editMode=!!active;
+    document.body.classList.toggle("edit-mode",editMode);
+    const button=document.querySelector('[data-quick="edit"]');
+    if(button){button.querySelector("b").textContent=editMode?"ГОТОВО":"РАССТАНОВКА";button.setAttribute("aria-label",editMode?"Завершить расстановку":"Редактировать деревню");}
+    if(!editMode){pendingBuild=null;document.body.classList.remove("shop-open");}
+    renderBuildList();
+  }
+  function attachBuildingDrag(btn,b,grid){
+    btn.addEventListener("pointerdown",e=>{
+      if(!editMode||(e.pointerType==="mouse"&&e.button!==0))return;
+      e.preventDefault();e.stopPropagation();
+      try{btn.setPointerCapture(e.pointerId);}catch(_){}
+      draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),btn,building:b,grid};
+    });
+    btn.addEventListener("pointermove",e=>{
+      const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
+      const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+      if(Math.hypot(dx,dy)>8)drag.moved=true;
+      if(!drag.moved)return;
+      const rect=grid.getBoundingClientRect();
+      const [w,h]=footprint(b);
+      const x=Math.max(0,Math.min(MAP_WIDTH-w,Math.floor((e.clientX-rect.left)/rect.width*MAP_WIDTH)));
+      const y=Math.max(0,Math.min(MAP_HEIGHT-h,Math.floor((e.clientY-rect.top)/rect.height*MAP_HEIGHT)));
+      drag.x=x;drag.y=y;
+      btn.style.gridColumn=(x+1)+" / span "+w;btn.style.gridRow=(y+1)+" / span "+h;
+      btn.classList.add("dragging");e.preventDefault();
+    });
+    const finish=e=>{
+      const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
+      draggedBuilding=null;
+      if(drag.moved){
+        suppressBuildingClick=true;
+        const [w,h]=footprint(b);
+        if(fitsBuilding(drag.x,drag.y,w,h,b.id)){
+          b.x=drag.x;b.y=drag.y;state.selected=b.id;save();renderAll();toast(b.name+" перемещено!");
+        }else{renderVillage();toast("Здесь недостаточно места");}
+        setTimeout(()=>{suppressBuildingClick=false;},80);
+      }
+    };
+    btn.addEventListener("pointerup",finish);
+    btn.addEventListener("pointercancel",finish);
+    btn.addEventListener("lostpointercapture",finish);
+  }
   function renderVillage() {
     const grid=$("villageGrid"); grid.innerHTML="";
-    grid.style.gridTemplateColumns="repeat(10,minmax(0,1fr))";
-    grid.style.gridTemplateRows="repeat(8,minmax(0,1fr))";
+    grid.style.gridTemplateColumns="repeat("+MAP_WIDTH+",minmax(0,1fr))";
+    grid.style.gridTemplateRows="repeat("+MAP_HEIGHT+",minmax(0,1fr))";
     normalizeBuildingLayout();
     const occupied=new Set();
     state.buildings.forEach(b=>{const [w,h]=footprint(b);for(let yy=Number(b.y);yy<Number(b.y)+h;yy++)for(let xx=Number(b.x);xx<Number(b.x)+w;xx++)occupied.add(xx+","+yy);});
-    for(let y=0;y<8;y++)for(let x=0;x<10;x++){
+    for(let y=0;y<MAP_HEIGHT;y++)for(let x=0;x<MAP_WIDTH;x++){
       const cell=document.createElement("button");cell.type="button";cell.className="plot"+(occupied.has(x+","+y)?" occupied":" empty");
       cell.style.gridColumn=String(x+1);cell.style.gridRow=String(y+1);cell.dataset.x=String(x);cell.dataset.y=String(y);
       if(!occupied.has(x+","+y)){
         cell.setAttribute("aria-label","Свободная клетка "+(x+1)+", "+(y+1));
         cell.addEventListener("click",()=>{
+          if(!editMode)return;
           if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
           const moving=state.buildings.find(v=>String(v.id)===String(state.selected));
           if(!moving){toast("Сначала выбери здание");return;}
           const [w,h]=footprint(moving);
           if(!fitsBuilding(x,y,w,h,moving.id)){toast("Здесь недостаточно свободного места");return;}
-          moving.x=x;moving.y=y;save();renderAll();toast(moving.name+" перемещена!");
+          moving.x=x;moving.y=y;save();renderAll();toast(moving.name+" перемещено!");
         });
       }else cell.disabled=true;
       grid.appendChild(cell);
@@ -130,7 +177,11 @@
       btn.querySelector(".building-label").textContent=b.name;
       btn.querySelector(".lvl").textContent="УР. "+b.level;
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
-      btn.addEventListener("click",()=>{state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();});
+      attachBuildingDrag(btn,b,grid);
+      btn.addEventListener("click",()=>{
+        if(suppressBuildingClick)return;
+        state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
+      });
       grid.appendChild(btn);
     });
     renderSelected();
@@ -196,7 +247,8 @@
     if(action==="battle"){showScreen("battleScreen");loadBattleOverview();}
     else if(action==="army")showScreen("armyScreen");
     else if(action==="tasks")showScreen("tasksScreen");
-    else if(action==="shop"){showScreen("villageScreen");document.body.classList.toggle("shop-open");if(document.body.classList.contains("shop-open"))toast("Выбери постройку и затем свободное место на карте");}
+    else if(action==="shop"){showScreen("villageScreen");if(document.body.classList.contains("shop-open")){setEditMode(false);}else{setEditMode(true);document.body.classList.add("shop-open");toast("Выбери постройку и затем место на карте");}}
+    else if(action==="edit"){showScreen("villageScreen");setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
