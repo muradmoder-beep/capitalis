@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="CRASH BASH — стратегия о строительстве деревни и сражениях.">
   <title>CRASH BASH</title>
-  <link rel="stylesheet" href="style.css?v=20261212-10">
+  <link rel="stylesheet" href="style.css?v=20261212-11">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -60,6 +60,8 @@
           <span class="eyebrow">СОПЕРНИК НАЙДЕН</span>
           <p id="battleOpponentInfo">Выбери постройку и отправь бойца в атаку.</p>
           <div id="battleStats" class="battle-live-stats"></div>
+          <div class="battle-deploy-title">ВЫБЕРИ ТОЧКУ ВЫСАДКИ ВОЙСК</div>
+          <div id="battleLanes" class="battle-lanes" aria-label="Точки высадки бойцов"></div>
           <div id="battleBoard" class="battle-board"></div>
           <button id="startBattle" class="primary-button">НАЧАТЬ БОЙ</button>
           <button id="finishBattle" class="primary-button hidden">ЗАВЕРШИТЬ БОЙ</button>
@@ -101,6 +103,6 @@
     </nav>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="game.js?v=20261212-13"></script>
+  <script src="game.js?v=20261212-14"></script>
 </body>
 </html>
