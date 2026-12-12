@@ -1,0 +1,131 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
+
+(() => {
+  const frame=document.querySelector(".village-frame");
+  const canvas=document.getElementById("village3d");
+  const grid=document.getElementById("villageGrid");
+  if(!frame||!canvas||!grid)return;
+  let renderer,scene,camera,world,raf=0,resizeObserver;
+  const objects=new Map();
+  const clock=new THREE.Clock();
+  const palette={
+    grass:0x79a94b,grass2:0x65943e,stone:0xc9b88c,wood:0x80502e,
+    roof:0xb94a35,gold:0xe9bd4c,elixir:0x9d58c9,metal:0x65777b
+  };
+  const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const materials={
+    grass:mat(palette.grass),grass2:mat(palette.grass2),soil:mat(0x5b7540),
+    stone:mat(palette.stone),stoneDark:mat(0x81785f),wood:mat(palette.wood),
+    plaster:mat(0xe4c58c),redRoof:mat(0xa94132),goldRoof:mat(0xb78a3f),
+    purple:mat(0x9856bd),purpleLight:mat(0xd49bed),metal:mat(palette.metal,.45,.28),
+    dark:mat(0x343b39),glass:mat(0x9bd9df,.25),leaf:mat(0x3e793a),leaf2:mat(0x629744),
+    white:mat(0xf1e4bb),gold:mat(0xf0c34f),water:mat(0x63c6d1,.25)
+  };
+  const box=(w,h,d,m,x=0,y=h/2,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;return o;};
+  function roof(group,w,d,h,m,y){
+    const g=new THREE.ConeGeometry(1, h, 4);g.rotateY(Math.PI/4);
+    const o=new THREE.Mesh(g,m);o.scale.set(w*.78,1,d*.78);o.position.y=y+h/2;o.castShadow=true;group.add(o);
+  }
+  function tree(x,z,scale=1){
+    const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);
+    g.add(box(.22,.85,.22,materials.wood,0,.42,0));
+    const a=new THREE.Mesh(new THREE.IcosahedronGeometry(.63,1),materials.leaf);a.position.y=1.15;a.scale.set(1,1.1,1);a.castShadow=true;g.add(a);
+    const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),materials.leaf2);b.position.set(.28,1.48,.04);b.castShadow=true;g.add(b);
+    world.add(g);return g;
+  }
+  function makeBuilding(type,w,h){
+    const g=new THREE.Group(),W=Math.max(1,w)*1.24,D=Math.max(1,h)*1.24;
+    g.add(box(W,.2,D,materials.stone,0,.1,0));
+    g.add(box(W*.9,.2,D*.9,materials.stoneDark,0,.28,0));
+    const bodyH=type==="wall"?.8:type==="cannon"?.55:1.15;
+    if(type==="wall"){
+      g.add(box(W*.92,.8,D*.92,materials.stone,0,.78,0));
+      for(let x=-W*.36;x<=W*.36;x+=W*.24)g.add(box(.19,.28,D*.98,materials.white,x,1.22,0));
+    }else if(type==="cannon"){
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.56,.68,.5,10),materials.metal)).position.y=.65;
+      const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.19,.25,1.15,10),materials.dark);
+      barrel.rotation.x=Math.PI/2.8;barrel.position.set(0,1.02,-.35);barrel.castShadow=true;g.add(barrel);
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,12),materials.metal);rim.position.set(0,1.28,-.85);rim.rotation.x=Math.PI/2.8;g.add(rim);
+    }else if(type==="goldstorage"||type==="elixirstorage"){
+      const liquid=type==="elixirstorage";
+      const m=liquid?materials.purple:materials.gold;
+      const drum=new THREE.Mesh(new THREE.CylinderGeometry(.55,.65,1.3,12),m);drum.position.y=.95;drum.castShadow=true;g.add(drum);
+      for(const y of [.48,.95,1.42]){const band=new THREE.Mesh(new THREE.TorusGeometry(.59,.055,7,16),materials.wood);band.position.y=y;g.add(band);}
+      const cap=new THREE.Mesh(new THREE.CylinderGeometry(.57,.57,.13,12),liquid?materials.purpleLight:materials.goldRoof);cap.position.y=1.67;g.add(cap);
+    }else{
+      const body=new THREE.Mesh(new THREE.BoxGeometry(W*.78,bodyH,D*.78),type==="townhall"?materials.plaster:materials.wood);
+      body.position.y=.35+bodyH/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+      if(type==="townhall"){
+        g.add(box(.34,.95,.18,materials.dark,0,.85,D*.4));
+        for(const sx of [-.38,.38]){g.add(box(.38,1.25,.42,materials.plaster,sx,.95,-D*.12));roof(g,.6,.62,.65,materials.redRoof,.95);}
+        roof(g,W*.95,D*.95,.95,materials.redRoof,1.35);
+        const flag=new THREE.Group();flag.position.set(0,2.4,0);flag.add(box(.045,.8,.045,materials.gold,0,.4,0));const cloth=box(.48,.27,.035,materials.redRoof,.22,.64,0);flag.add(cloth);g.add(flag);g.userData.flag=flag;
+      }else{
+        roof(g,W*.98,D*.98,.82,type==="elixir"?materials.purple:type==="goldmine"?materials.goldRoof:materials.redRoof,1.05);
+        g.add(box(.35,.68,.08,materials.dark,0,.66,D*.405));
+        if(type==="elixir"){const orb=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),materials.water);orb.position.set(.48,1.85,-.25);g.add(orb);g.userData.orb=orb;}
+        if(type==="goldmine"){const pick=box(.75,.08,.08,materials.gold,.45,1.7,-.3);pick.rotation.z=.45;g.add(pick);}
+        if(type==="barracks"){for(const x of [-.48,.48])g.add(box(.22,.32,.08,materials.glass,x,.95,D*.4));}
+      }
+    }
+    return g;
+  }
+  function init(){
+    try{
+      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace=THREE.SRGBColorSpace;
+      renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+      scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,24,46);
+      camera=new THREE.OrthographicCamera(-9,9,7,-7,.1,100);
+      camera.position.set(13,17,18);camera.lookAt(0,0,0);
+      world=new THREE.Group();scene.add(world);
+      scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
+      const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
+      sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(17,14),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
+      const inner=new THREE.Mesh(new THREE.PlaneGeometry(15.8,12.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
+      const gridHelper=new THREE.GridHelper(15.5,10,0xc7e4a0,0xa6c983);gridHelper.position.y=.005;gridHelper.material.transparent=true;gridHelper.material.opacity=.16;world.add(gridHelper);
+      // Stone path leading to the town hall.
+      for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.55),materials.stone);stone.position.set((i-3)*.95,.035,3.6);stone.rotation.y=(i%2-.5)*.12;stone.receiveShadow=true;world.add(stone);}
+      // Decorative trees and rocks around the village edge.
+      [[-7,-5,.9],[-6.8,-2,.75],[-7,2,.9],[-6,5,.75],[6.9,-5,.8],[7,0,.95],[6.7,4.7,.8],[-3.8,-5.7,.65],[3.8,5.7,.7]].forEach(v=>tree(...v));
+      for(let i=0;i<13;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.07,0),materials.stoneDark);rock.position.set(-6.3+(i*1.03)%12,.08,((i*7)%11)-5.3);rock.scale.y=.55;rock.castShadow=true;world.add(rock);}
+      syncBuildings();resize();
+      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
+      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)animate();});
+      animate();
+    }catch(error){console.warn("CRASH BASH 3D scene unavailable",error);canvas.style.display="none";grid.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");}
+  }
+  function syncBuildings(){
+    if(!world)return;
+    const nodes=[...grid.querySelectorAll(".building")],alive=new Set();
+    nodes.forEach(node=>{
+      const id=node.dataset.buildingId;if(!id)return;alive.add(id);
+      const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2;
+      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h;
+      const old=objects.get(id);if(old?.userData.key===key)return;
+      if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-5)*1.48,0,(z+h/2-4)*1.48);obj.userData.key=key;obj.userData.type=type;world.add(obj);objects.set(id,obj);
+    });
+    for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
+  }
+  function resize(){
+    if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
+    renderer.setSize(w,h,false);
+    const frustumH=aspect>1.3?13.8:17.2,frustumW=frustumH*aspect;
+    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.updateProjectionMatrix();
+  }
+  function animate(){
+    if(!renderer||document.hidden){raf=0;return;}
+    raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
+    for(const obj of objects.values()){
+      if(obj.userData.flag)obj.userData.flag.rotation.z=Math.sin(t*1.8)*.08;
+      if(obj.userData.orb)obj.userData.orb.position.y=1.85+Math.sin(t*2.2)*.07;
+    }
+    renderer.render(scene,camera);
+  }
+  init();
+})();
