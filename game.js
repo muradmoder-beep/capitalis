@@ -181,6 +181,12 @@
       state.gems = Number(data.village.gems ?? state.gems);
       state.trophies = Number(data.village.trophies ?? state.trophies);
       state.shieldUntil = data.village.shield_until ? new Date(data.village.shield_until).getTime() : 0;
+      if (data.army) {
+        state.trained = Math.max(0, Number(data.army.trained) || 0);
+        state.queue = Array.isArray(data.army.queue)
+          ? data.army.queue.filter(unit => unit && Number.isFinite(Number(unit.doneAt))).map(unit => ({ doneAt: Number(unit.doneAt) }))
+          : [];
+      }
       state.telegramPlayer = data.player;
       telegramInitData = initData;
       telegramAuthReady = true;
@@ -202,6 +208,10 @@
         gems:Math.max(0,Math.floor(Number(state.gems)||0)),
         trophies:Math.max(0,Math.floor(Number(state.trophies)||0)),
         shield_until:state.shieldUntil>Date.now()?new Date(state.shieldUntil).toISOString():null
+      },
+      army:{
+        trained:Math.max(0,Math.floor(Number(state.trained)||0)),
+        queue:Array.isArray(state.queue)?state.queue.map(unit=>({doneAt:Math.max(0,Math.floor(Number(unit.doneAt)||0))})): []
       }
     };
     try {
