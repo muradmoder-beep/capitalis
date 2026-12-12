@@ -40,9 +40,19 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function tree(x,z,scale=1){
     const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);
-    g.add(box(.22,.85,.22,materials.wood,0,.42,0));
-    const a=new THREE.Mesh(new THREE.IcosahedronGeometry(.63,1),materials.leaf);a.position.y=1.15;a.scale.set(1,1.1,1);a.castShadow=true;g.add(a);
-    const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),materials.leaf2);b.position.set(.28,1.48,.04);b.castShadow=true;g.add(b);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,.92,10),materials.wood);
+    trunk.position.y=.46;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
+    const foliage=[
+      {x:0,y:1.13,z:0,r:.58,m:materials.leaf,sx:1.04,sy:1.02,sz:.98},
+      {x:-.34,y:1.43,z:.04,r:.43,m:materials.leaf2,sx:1.05,sy:.96,sz:1},
+      {x:.32,y:1.48,z:-.05,r:.46,m:materials.leaf,sx:1,sy:1.02,sz:1.04},
+      {x:.02,y:1.78,z:.02,r:.35,m:materials.leaf2,sx:1,sy:1.05,sz:1}
+    ];
+    foliage.forEach(p=>{
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(p.r,14,11),p.m);
+      crown.position.set(p.x,p.y,p.z);crown.scale.set(p.sx,p.sy,p.sz);
+      crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+    });
     g.userData.windPhase=(x*12.7+z*4.3)%6.28;g.userData.windStrength=.012+(Math.abs(x+z)%5)*.002;
     windObjects.push(g);world.add(g);return g;
   }
@@ -284,7 +294,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       function bush(x,z,s=1){
         const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
         for(const [ox,oy,oz,r,m] of [[-.28,.38,0,.43,materials.leaf2],[.16,.42,.12,.48,materials.leaf],[.42,.3,-.12,.34,materials.leaf2]]){
-          const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);leaf.position.set(ox,oy,oz);leaf.scale.y=.78;leaf.castShadow=true;g.add(leaf);
+          const leaf=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),m);leaf.position.set(ox,oy,oz);leaf.scale.y=.82;leaf.castShadow=true;leaf.receiveShadow=true;g.add(leaf);
         }
         world.add(g);
       }
