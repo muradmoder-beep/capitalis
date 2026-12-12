@@ -212,16 +212,41 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       for(const sx of [-.52,.52]){
         const tent=new THREE.Mesh(new THREE.ConeGeometry(.58,1.45,4),sx<0?materials.redRoof:materials.plaster);
         tent.position.set(sx,.98,-.08);tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
-        g.add(box(.2,.58,.06,materials.dark,sx,.45,.48));
+        // Framed entrance, bright tent ridge and small guy ropes make each canvas shelter readable.
+        g.add(box(.22,.6,.075,materials.dark,sx,.46,.47));
+        beam(sx,.78,.515,.31,.075,.055,materials.gold);
+        beam(sx,.48,.525,.045,.58,.055,materials.wood);
+        beam(sx-.38,.34,.12,.045,.48,.045,materials.wood,.62);
+        beam(sx+.38,.34,.12,.045,.48,.045,materials.wood,-.62);
         beam(sx,1.72,-.08,.1,.22,.1,materials.wood);
+        sphere(.075,materials.gold,sx,.18,.1);
       }
-      g.add(box(.5,.36,.42,materials.wood,0,.48,.62));
-      g.add(box(.18,.4,.18,materials.gold,-.72,.48,.25));
-      g.add(box(.18,.4,.18,materials.gold,.72,.48,.25));
+      // Supply chest with visible reinforcing bands and a latch.
+      g.add(box(.56,.38,.44,materials.wood,0,.49,.62));
+      beam(0,.51,.85,.58,.07,.045,materials.gold);
+      beam(-.2,.5,.625,.055,.4,.46,materials.gold);
+      beam(.2,.5,.625,.055,.4,.46,materials.gold);
+      g.add(box(.1,.13,.055,materials.gold,0,.55,.855));
+      // Small supply barrels beside the tents.
+      for(const sx of [-.82,.82]){
+        cyl(.16,.19,.38,materials.wood,sx,.48,.12,10);
+        cyl(.17,.17,.045,materials.gold,sx,.36,.12,10);
+        cyl(.17,.17,.045,materials.gold,sx,.6,.12,10);
+      }
+      // Campfire stones, crossed logs and a warm animated flame.
       cyl(.32,.32,.12,materials.stoneDark,0,.37,-.72,10);
+      beam(0,.48,-.72,.48,.09,.1,materials.wood,.42);
+      beam(0,.48,-.72,.48,.09,.1,materials.wood,-.42);
       const flame=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,7),materials.gold);add(flame,0,.68,-.72);g.userData.flame=flame;
+      // A bright red-and-gold camp standard gently moves in the breeze.
       beam(0,2.1,-.25,.08,.8,.08,materials.wood);
-      g.add(box(.52,.28,.04,materials.gold,.25,2.27,-.25));
+      const campFlag=new THREE.Group();
+      campFlag.position.set(.04,2.42,-.25);
+      campFlag.add(box(.5,.3,.045,materials.redRoof,.25,0,0));
+      campFlag.add(box(.34,.055,.055,materials.gold,.25,.08,.025));
+      campFlag.add(box(.34,.055,.055,materials.gold,.25,-.08,.025));
+      campFlag.add(sphere(.07,materials.gold,.25,0,.045));
+      g.add(campFlag);g.userData.campFlag=campFlag;
     }else if(type==="townhall"){
       // Town hall is a small fortified keep, clearly larger and more elaborate than utility buildings.
       g.add(box(W*.82,1.15,D*.76,materials.plaster,0,.95,0));
@@ -446,7 +471,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
-    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.campFlag||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
     // Keep DOM hit areas aligned whenever the building layer is rebuilt.
     updateGridOverlay();updateBuildingHitTargets();
   }
@@ -710,7 +735,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       if(!reducedMotion){
         if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;
         if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
-        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
+        if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
         if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
         if(data.archerTarget)data.archerTarget.rotation.z=Math.sin(t*.9+obj.position.z)*.12;
         if(data.mortarTube)data.mortarTube.rotation.x=-.48+Math.sin(t*.8+obj.position.x)*.009;
