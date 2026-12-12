@@ -193,6 +193,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
         view.x-=(midX-pinchStart.midX)*scale;
         view.z+=(midY-pinchStart.midY)*scale*.72;
+        pinchStart.midX=midX;pinchStart.midY=midY;
         clampView();applyView();suppressNextClick=true;e.preventDefault();return;
       }
       if(panStart&&pointers.size===1){
