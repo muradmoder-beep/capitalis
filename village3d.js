@@ -47,6 +47,24 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.19,.25,1.15,10),materials.dark);
       barrel.rotation.x=Math.PI/2.8;barrel.position.set(0,1.02,-.35);barrel.castShadow=true;g.add(barrel);
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.2,.055,8,12),materials.metal);rim.position.set(0,1.28,-.85);rim.rotation.x=Math.PI/2.8;g.add(rim);
+    }else if(type==="archertower"){
+      g.add(box(W*.72,.45,D*.72,materials.wood,0,.42,0));
+      g.add(box(W*.48,2.1,D*.48,materials.plaster,0,1.55,0));
+      g.add(box(W*.95,.18,D*.95,materials.wood,0,2.7,0));
+      roof(g,W*.82,D*.82,.72,materials.redRoof,2.82);
+      g.add(box(.12,.85,.12,materials.dark,0,3.55,0));
+      g.add(box(.85,.12,.08,materials.gold,.35,3.75,0));
+    }else if(type==="mortar"){
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.55,12),materials.metal)).position.y=.48;
+      const tube=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,1.25,12),materials.dark);
+      tube.position.set(0,1.2,-.12);tube.rotation.x=-.48;g.add(tube);
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(.26,.06,8,14)).position.set(0,1.68,-.35));
+    }else if(type==="armycamp"){
+      const tent=new THREE.Mesh(new THREE.ConeGeometry(Math.min(W,D)*.58,2.15,4),materials.redRoof);
+      tent.position.y=1.15;tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
+      g.add(box(.12,1.05,.12,materials.wood,0,1.15,D*.35));
+      g.add(box(.72,.12,.05,materials.gold,.32,1.48,D*.35));
+      for(const sx of [-.38,.38])g.add(box(.14,.55,.14,materials.wood,sx,.45,.2));
     }else if(type==="goldstorage"||type==="elixirstorage"){
       const liquid=type==="elixirstorage";
       const m=liquid?materials.purple:materials.gold;
