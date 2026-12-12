@@ -76,6 +76,15 @@
   }
   const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
+  function villageCellAt(clientX,clientY){
+    const api=window.CRASHBASH_VILLAGE;
+    if(api?.screenToCell)return api.screenToCell(clientX,clientY);
+    const grid=$("villageGrid");if(!grid)return null;
+    const rect=grid.getBoundingClientRect();
+    const x=Math.floor((clientX-rect.left)/(rect.width/MAP_WIDTH));
+    const y=Math.floor((clientY-rect.top)/(rect.height/MAP_HEIGHT));
+    return x>=0&&y>=0&&x<MAP_WIDTH&&y<MAP_HEIGHT?{x,y}:null;
+  }
   function fitsBuilding(x,y,w,h,ignoreId=null){
     if(x<0||y<0||x+w>MAP_WIDTH||y+h>MAP_HEIGHT)return false;
     return !state.buildings.some(other=>{
@@ -217,7 +226,7 @@
   }
   function startBuildingDrag(b,btn,grid,e){
     const [anchorW,anchorH]=footprint(b);
-    const startCell=window.CRASHBASH_VILLAGE?.screenToCell(e.clientX,e.clientY)||{x:Number(b.x),y:Number(b.y)};
+    const startCell=villageCellAt(e.clientX,e.clientY)||{x:Number(b.x),y:Number(b.y)};
     const offsetX=Math.max(0,Math.min(anchorW-1,startCell.x-Number(b.x)));
     const offsetY=Math.max(0,Math.min(anchorH-1,startCell.y-Number(b.y)));
     try{btn.setPointerCapture(e.pointerId);}catch(_){}
@@ -237,7 +246,7 @@
   }
   function updateBuildingDrag(e){
     const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
-    const cell=window.CRASHBASH_VILLAGE?.screenToCell(e.clientX,e.clientY);
+    const cell=villageCellAt(e.clientX,e.clientY);
     if(!cell)return;
     const [w,h]=footprint(drag.building);
     const rawX=cell.x-drag.offsetX;
@@ -397,7 +406,7 @@
   const villageFrame=$("villageGrid")?.closest(".village-frame");
   villageFrame?.addEventListener("click",event=>{
     if(event.target.closest(".building,.village-hud,.selected-panel,.village-quick-actions,#editorToolbar,.build-list"))return;
-    const cell=window.CRASHBASH_VILLAGE?.screenToCell(event.clientX,event.clientY);
+    const cell=villageCellAt(event.clientX,event.clientY);
     if(pendingBuild&&buildMode&&!editMode){
       if(cell)placeBuilding(pendingBuild,cell.x,cell.y);
       return;
