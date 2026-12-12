@@ -483,10 +483,16 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   let lastOverlayX=NaN,lastOverlayZ=NaN,lastOverlayZoom=NaN;
   function shouldRender(){return !!renderer&&!document.hidden&&(!villageScreen||villageScreen.classList.contains("active"))&&frame.getClientRects().length>0;}
   function updateCamera(){
+    const previousX=smoothPan.x,previousZ=smoothPan.z,previousZoom=smoothZoom;
     smoothPan.x+=(view.x-smoothPan.x)*.22;smoothPan.z+=(view.z-smoothPan.z)*.22;
     const nextZoom=smoothZoom+(view.zoom-smoothZoom)*.2;
     if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
-    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
+    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld(true);
+    // Keep the HTML map and invisible building buttons aligned with every camera movement.
+    if(Math.abs(smoothPan.x-previousX)+Math.abs(smoothPan.z-previousZ)+Math.abs(smoothZoom-previousZoom)>.00001){
+      updateGridOverlay();
+      updateBuildingHitTargets();
+    }
   }
   let lastLevelBadgeZoomState=null;
   const hitCorners=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
