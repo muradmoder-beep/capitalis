@@ -18,7 +18,7 @@
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
   let pendingBuild=null;
   let toastTimeout = null;
-  const MAP_WIDTH=20, MAP_HEIGHT=16;
+  const MAP_WIDTH=24, MAP_HEIGHT=20;
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
 
   const catalog = [
