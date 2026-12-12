@@ -528,6 +528,7 @@
     if(armyUsed()+troop.space>armyCapacity()){toast("Недостаточно места в армейском лагере");return;}
     if(state.elixir<troop.cost){toast("Недостаточно эликсира");return;}
     state.elixir-=troop.cost;
+    state.tasks.train=true;
     state.queue.push({type,startedAt:Date.now(),duration:troop.time,doneAt:Date.now()+troop.time});
     save();renderAll();toast(troop.name+" добавлен в очередь");
   }
@@ -538,7 +539,7 @@
     state.queue.splice(index,1);state.elixir+=Math.floor(troop.cost*.5);
     save();renderAll();toast("Обучение отменено · возвращено "+Math.floor(troop.cost*.5)+" эликсира");
   });
-  document.querySelectorAll("[data-train-unit]:not(#trainButton)").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
+  document.querySelectorAll("[data-train-unit]").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
   function tick() {
     const now=Date.now();let changed=false;
     state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;const type=unit.type||"fighter";state.troopRoster[type]=(state.troopRoster[type]||0)+1;changed=true;return false;}return true;});
@@ -808,11 +809,7 @@
     $("taskTrainStatus").textContent=state.tasks.train?"1/1 ✓":"0/1";
     $("taskBattleStatus").textContent=state.tasks.battle?"1/1 ✓":"0/1";
   }
-  const oldTrain=state.tasks.train;
   function renderAll(){renderResources();renderVillage();renderBuildList();renderQueue();renderTasks();}
-  const originalTrain=train;
-  $("trainButton").removeEventListener("click",originalTrain);
-  $("trainButton").addEventListener("click",()=>{train("fighter");if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const fullscreenButton = $("fullscreenButton");
