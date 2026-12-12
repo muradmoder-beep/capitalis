@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="CRASH BASH — стратегия о строительстве деревни и сражениях.">
   <title>CRASH BASH</title>
-  <link rel="stylesheet" href="style.css?v=20261212-81-coc-hud">
+  <link rel="stylesheet" href="style.css?v=20261212-82-hud-status">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
   (() => {
@@ -68,7 +68,7 @@
 
     <main>
       <section id="villageScreen" class="screen active">
-        <div class="village-heading"><div><span class="eyebrow">ОСНОВНАЯ ДЕРЕВНЯ</span><h1>Твоя крепость</h1></div><div class="builder-count">👷 <b id="builders">1/1</b></div></div>
+        <div class="village-heading"><div><span class="eyebrow">ОСНОВНАЯ ДЕРЕВНЯ</span><h1>Твоя крепость</h1></div></div>
         <div class="village-frame">
           <div class="map-sky"><span>☁️</span><span>☁️</span></div>
           <canvas id="village3d" class="village-3d" aria-label="Трёхмерная деревня"></canvas>
@@ -76,6 +76,7 @@
           <div class="village-hud" aria-label="Игровое меню деревни">
             <button type="button" class="village-player-card" data-hud="profile" aria-label="Открыть профиль игрока"><span class="player-avatar">🛡️</span><span class="player-meta"><b>ИССЛЕДОВАТЕЛЬ</b><span>УРОВЕНЬ <strong id="villagePlayerLevel">1</strong></span></span></button>
             <div class="village-trophy-card"><span>🏆</span><b id="villageTrophies">0</b><small>ТРОФЕИ</small></div>
+            <div class="village-status-stack" aria-label="Состояние деревни"><div class="village-status-chip" title="Свободные строители"><span>👷</span><b id="villageBuilders">1/1</b></div><div class="village-status-chip shield" title="Защитный щит"><span>🛡️</span><b id="villageShield">Нет щита</b></div></div>
             <div class="village-resource-strip"><div><span>🪙</span><b id="hudGold">500</b></div><div><span>🧪</span><b id="hudElixir">500</b></div><div><span>💎</span><b id="hudGems">50</b></div></div>
             <div class="village-top-actions"><button type="button" data-hud="mail" aria-label="Почта"><span>✉️</span><i></i></button><button type="button" data-hud="alerts" aria-label="Уведомления"><span>🔔</span><i></i></button><button type="button" data-hud="settings" aria-label="Настройки"><span>⚙️</span></button></div>
             <div class="village-world-nav">
@@ -194,7 +195,7 @@
     },{once:true,passive:true});
   })();
   </script>
-  <script src="game.js?v=20261212-80-hd-render"></script>
-  <script type="module" src="village3d.js?v=20261212-80-hd-render"></script>
+  <script src="game.js?v=20261212-82-hud-status"></script>
+  <script type="module" src="village3d.js?v=20261212-82-hud-status"></script>
 </body>
 </html>
