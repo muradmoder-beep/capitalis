@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="CRASH BASH — стратегия о строительстве деревни и сражениях.">
   <title>CRASH BASH</title>
-  <link rel="stylesheet" href="style.css?v=20261212-80-hd-render">
+  <link rel="stylesheet" href="style.css?v=20261212-81-coc-hud">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
   (() => {
@@ -73,7 +73,21 @@
           <div class="map-sky"><span>☁️</span><span>☁️</span></div>
           <canvas id="village3d" class="village-3d" aria-label="Трёхмерная деревня"></canvas>
           <div id="villageGrid" class="village-grid" aria-label="Игровая деревня"></div>
-          <div class="village-hud" aria-label="Игровое меню деревни"><button type="button" class="village-player-card" data-hud="profile" aria-label="Открыть профиль игрока"><span class="player-avatar">🛡️</span><span class="player-meta"><b>ИССЛЕДОВАТЕЛЬ</b><span>УРОВЕНЬ <strong id="villagePlayerLevel">1</strong></span></span></button><div class="village-trophy-card"><span>🏆</span><b id="villageTrophies">0</b><small>ТРОФЕИ</small></div><div class="village-resource-strip"><div><span>🪙</span><b id="hudGold">500</b></div><div><span>🧪</span><b id="hudElixir">500</b></div><div><span>💎</span><b id="hudGems">50</b></div></div><div class="village-top-actions"><button type="button" data-hud="mail" aria-label="Почта"><span>✉️</span><i></i></button><button type="button" data-hud="alerts" aria-label="Уведомления"><span>🔔</span><i></i></button></div><div class="village-world-nav"><button type="button" data-quick="battle"><span>⚔️</span><b>В БОЙ</b></button><button type="button" data-quick="tasks"><span>📜</span><b>ЗАДАНИЯ</b></button><button type="button" data-quick="army"><span>🪖</span><b>АРМИЯ</b></button></div><div class="village-bottom-actions"><button type="button" data-quick="shop"><span>🏗️</span><b>СТРОИТЬ</b></button><button type="button" data-hud="settings"><span>⚙️</span><b>НАСТРОЙКИ</b></button><button type="button" data-quick="edit"><span>↔️</span><b>ДВИЖЕНИЕ</b></button></div></div>
+          <div class="village-hud" aria-label="Игровое меню деревни">
+            <button type="button" class="village-player-card" data-hud="profile" aria-label="Открыть профиль игрока"><span class="player-avatar">🛡️</span><span class="player-meta"><b>ИССЛЕДОВАТЕЛЬ</b><span>УРОВЕНЬ <strong id="villagePlayerLevel">1</strong></span></span></button>
+            <div class="village-trophy-card"><span>🏆</span><b id="villageTrophies">0</b><small>ТРОФЕИ</small></div>
+            <div class="village-resource-strip"><div><span>🪙</span><b id="hudGold">500</b></div><div><span>🧪</span><b id="hudElixir">500</b></div><div><span>💎</span><b id="hudGems">50</b></div></div>
+            <div class="village-top-actions"><button type="button" data-hud="mail" aria-label="Почта"><span>✉️</span><i></i></button><button type="button" data-hud="alerts" aria-label="Уведомления"><span>🔔</span><i></i></button><button type="button" data-hud="settings" aria-label="Настройки"><span>⚙️</span></button></div>
+            <div class="village-world-nav">
+              <button type="button" data-quick="battle" aria-label="Открыть бой"><span>⚔️</span><b>В БОЙ</b></button>
+              <button type="button" data-quick="tasks"><span>📜</span><b>ЗАДАНИЯ</b></button>
+              <button type="button" data-quick="army"><span>🪖</span><b>АРМИЯ</b></button>
+            </div>
+            <div class="village-bottom-actions">
+              <button type="button" data-quick="shop" aria-label="Открыть строительство"><span>🏗️</span><b>СТРОИТЬ</b></button>
+              <button type="button" data-quick="edit"><span>↔️</span><b>РАССТАНОВКА</b></button>
+            </div>
+          </div></div>
           <div class="map-label">ЗЕМЛИ CRASH BASH</div>
         </div>
         <div class="selected-panel" id="selectedPanel">
