@@ -17,3 +17,46 @@ main{padding:0 12px}.screen{display:none}.screen.active{display:block}.village-h
 .battle-live-stats{margin:10px 0;padding:9px;border-radius:8px;background:#17231c;color:#f5d477;font-size:11px;font-weight:900}.battle-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}.battle-building{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;min-height:66px;padding:8px;background:#304431;border:1px solid #6b855c;border-radius:9px;color:#f4f4e9}.battle-building b{font-size:11px}.battle-building small{font-size:9px;color:#d4dfc9}.battle-building:disabled{opacity:.55}.battle-building.destroyed{background:#282b27;border-color:#555;color:#aab0a6}.battle-result{font-weight:900;color:#f5d477}
 
 .battle-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.battle-tab{padding:11px 5px;border-radius:9px;background:#243329;border:1px solid var(--line);font-size:10px;font-weight:900;color:var(--muted)}.battle-tab.active{background:#405b3b;border-color:#86bd70;color:#fff}.battle-panel.hidden{display:none}.league-info{margin:0 0 10px;padding:11px;background:#26372c;border:1px solid var(--line);border-radius:10px;color:#f3d37d;font-size:11px;font-weight:800}.defense-shield-card{margin-top:10px}.defense-shield-card b{font-size:13px}
+
+
+/* CRASH BASH landscape game layout */
+.header-actions{display:flex;align-items:center;gap:7px}
+.fullscreen-button{background:linear-gradient(#83ce70,#4d9d4b);color:#102313;border:1px solid #a9e49b;border-radius:8px;padding:8px 10px;font-size:9px;font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #28652c}
+.fullscreen-button:active{transform:scale(.97)}
+.fullscreen-button.is-on{background:#344a36;color:#d9f4c9;border-color:#78956e;box-shadow:none}
+@media (orientation:landscape) and (min-width:600px){
+  html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+  #app{width:100%;max-width:none;height:100dvh;min-height:0;padding:0 0 env(safe-area-inset-bottom);overflow:hidden;display:flex;flex-direction:column}
+  .topbar{height:48px;min-height:48px;padding:5px 16px}
+  .brand-mark{width:32px;height:32px;font-size:19px}
+  .resources{height:58px;min-height:58px;padding:6px 14px;grid-template-columns:repeat(3,minmax(130px,190px));justify-content:start;gap:8px}
+  .resource{padding:5px 8px}
+  main{flex:1;min-height:0;overflow:auto;padding:0 14px 8px}
+  .screen.active{min-height:100%}
+  #villageScreen{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 14px;align-items:start}
+  .village-heading{grid-column:1/-1;padding:2px 3px 4px}
+  .village-heading h1,.page-heading h1{font-size:20px}
+  .village-frame{grid-column:1;grid-row:2/4;height:calc(100dvh - 154px);min-height:250px;max-height:620px}
+  .village-grid{inset:26px 26px 22px;gap:6px}
+  .building .emoji{font-size:clamp(26px,5vh,48px)}
+  .selected-panel{grid-column:2;grid-row:2;margin:0 0 2px;padding:8px}
+  #villageScreen .section-title{grid-column:2;grid-row:3;align-self:start;margin:0}
+  .build-list{grid-column:2;grid-row:3;align-self:start;margin-top:27px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .build-card{padding:6px;gap:6px}
+  .build-card .build-icon{font-size:22px}
+  .bottom-nav{width:100%;max-width:none;left:0;transform:none;height:54px;padding:4px 12px;grid-template-columns:repeat(4,minmax(90px,150px));justify-content:center}
+  .nav-item{flex-direction:row;gap:7px}
+  .nav-item span{font-size:19px}
+  .toast{bottom:62px}
+}
+@media (orientation:portrait){
+  .fullscreen-button{padding:8px 9px}
+}
+@media (max-height:430px) and (orientation:landscape){
+  .resources{height:48px;min-height:48px}
+  .resource>span{font-size:17px}
+  .resource small{font-size:7px}
+  .resource b{font-size:11px}
+  .village-frame{height:calc(100dvh - 140px);min-height:220px}
+  .village-heading h1{font-size:17px}
+}
