@@ -292,7 +292,51 @@
   $("trainButton").removeEventListener("click",originalTrain);
   $("trainButton").addEventListener("click",()=>{train();if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
-  if(window.Telegram&&window.Telegram.WebApp){try{const tg=Telegram.WebApp;tg.ready();tg.expand();if(typeof tg.disableVerticalSwipes==="function")tg.disableVerticalSwipes();tg.setHeaderColor("#17251d");tg.setBackgroundColor("#111a16");if(typeof tg.requestFullscreen==="function"&&typeof tg.isVersionAtLeast==="function"&&tg.isVersionAtLeast("8.0"))tg.requestFullscreen();}catch(e){console.warn("CRASH BASH fullscreen:",e);}}
+  const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if(tgApp){try{tgApp.ready();tgApp.expand();if(typeof tgApp.disableVerticalSwipes==="function")tgApp.disableVerticalSwipes();tgApp.setHeaderColor("#17251d");tgApp.setBackgroundColor("#111a16");}catch(e){console.warn("CRASH BASH Telegram init:",e);}}
+  const fullscreenButton = $("fullscreenButton");
+  async function enterGameFullscreen(){
+    let fullscreenOk=false,orientationOk=false;
+    try{
+      if(tgApp&&typeof tgApp.requestFullscreen==="function"&&typeof tgApp.isVersionAtLeast==="function"&&tgApp.isVersionAtLeast("8.0")){
+        tgApp.requestFullscreen();fullscreenOk=true;
+      }else if(document.documentElement.requestFullscreen){
+        await document.documentElement.requestFullscreen();fullscreenOk=true;
+      }
+    }catch(e){console.warn("CRASH BASH fullscreen request:",e);}
+    try{
+      if(screen.orientation&&typeof screen.orientation.lock==="function"){
+        await screen.orientation.lock("landscape");orientationOk=true;
+      }
+    }catch(e){console.warn("CRASH BASH orientation lock:",e);}
+    try{
+      if(tgApp&&typeof tgApp.lockOrientation==="function"&&orientationOk)tgApp.lockOrientation();
+    }catch(e){console.warn("CRASH BASH Telegram orientation lock:",e);}
+    if(fullscreenButton){
+      fullscreenButton.classList.toggle("is-on",!!(tgApp&&tgApp.isFullscreen)||fullscreenOk);
+      fullscreenButton.textContent=(tgApp&&tgApp.isFullscreen)?"✓ ПОЛНЫЙ ЭКРАН":"⛶ НА ВЕСЬ ЭКРАН";
+    }
+    if(!orientationOk && window.matchMedia && !window.matchMedia("(orientation: landscape)").matches){
+      toast("Поверни телефон горизонтально — игра подстроится под экран");
+    }else if(fullscreenOk){
+      toast("Полноэкранный режим включён");
+    }else{
+      toast("Поверни телефон горизонтально и попробуй ещё раз");
+    }
+  }
+  fullscreenButton?.addEventListener("click",enterGameFullscreen);
+  if(tgApp&&typeof tgApp.onEvent==="function"){
+    tgApp.onEvent("fullscreenChanged",()=>{
+      if(!fullscreenButton)return;
+      const active=!!tgApp.isFullscreen;
+      fullscreenButton.classList.toggle("is-on",active);
+      fullscreenButton.textContent=active?"✓ ПОЛНЫЙ ЭКРАН":"⛶ НА ВЕСЬ ЭКРАН";
+    });
+    tgApp.onEvent("fullscreenFailed",(event)=>{
+      console.warn("CRASH BASH fullscreen failed:",event&&event.error);
+      toast("Telegram не поддержал полный экран на этом устройстве");
+    });
+  }
   async function authenticateTelegram(){
     const tg = window.Telegram && window.Telegram.WebApp;
     if(!tg) return;
