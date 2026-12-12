@@ -872,3 +872,18 @@ body.map-zoomed .village-grid .building>.lvl{opacity:.72!important}
 
 /* Building levels are rendered as world-anchored 3D badges, never as screen overlays. */
 .village-grid .building .lvl{display:none!important}
+
+
+/* CRASH BASH interaction fix: make building buttons the reliable touch targets above the map overlay. */
+#villageScreen .village-frame #villageGrid{pointer-events:auto!important}
+#villageScreen .village-frame #villageGrid>.building{
+  position:relative!important;
+  z-index:12!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+#villageScreen .village-frame #villageGrid>.building>.building-art,
+#villageScreen .village-frame #villageGrid>.building>.building-label{
+  pointer-events:none!important;
+}
