@@ -498,19 +498,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const hitCorners=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
   function updateBuildingHitTargets(){
     if(!camera||!grid||!frame)return;
-    const editing=document.body.classList.contains("edit-mode")||document.body.classList.contains("shop-open");
-    if(editing){
-      if(grid.dataset.projectedHitTargets==="1"){
-        grid.style.transform="";
-        grid.querySelectorAll(".building").forEach(btn=>{
-          btn.style.position="";btn.style.left="";btn.style.top="";btn.style.width="";btn.style.height="";
-          btn.style.gridColumn=(Number(btn.dataset.gridX)+1)+" / span "+(Number(btn.dataset.gridW)||1);
-          btn.style.gridRow=(Number(btn.dataset.gridY)+1)+" / span "+(Number(btn.dataset.gridH)||1);
-        });
-        delete grid.dataset.projectedHitTargets;
-      }
-      return;
-    }
+    // Building hit areas are always projected from the 3D world, including in the editor.
     grid.style.transform="none";
     const gridRect=grid.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
     grid.dataset.projectedHitTargets="1";
@@ -530,9 +518,35 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       }
       btn.style.position="absolute";btn.style.gridColumn="auto";btn.style.gridRow="auto";
       btn.style.left=(minX-gridRect.left)+"px";btn.style.top=(minY-gridRect.top)+"px";
-      btn.style.width=Math.max(18,maxX-minX)+"px";btn.style.height=Math.max(18,maxY-minY)+"px";
+      btn.style.width=Math.max(24,maxX-minX)+"px";btn.style.height=Math.max(24,maxY-minY)+"px";
     }
   }
+  const interactionRaycaster=new THREE.Raycaster();
+  const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const groundHit=new THREE.Vector3();
+  function screenToCell(clientX,clientY){
+    if(!camera||!frame)return null;
+    const r=frame.getBoundingClientRect();
+    const ndc=new THREE.Vector2(((clientX-r.left)/r.width)*2-1,-((clientY-r.top)/r.height)*2+1);
+    camera.updateMatrixWorld(true);
+    interactionRaycaster.setFromCamera(ndc,camera);
+    if(!interactionRaycaster.ray.intersectPlane(groundPlane,groundHit))return null;
+    const x=Math.floor(groundHit.x/1.48+12),y=Math.floor(groundHit.z/1.48+10);
+    if(x<0||y<0||x>=24||y>=20)return null;
+    return {x,y};
+  }
+  function previewBuildingPosition(id,x,y){
+    const obj=objects.get(String(id)),btn=grid.querySelector('[data-building-id="'+String(id)+'"]');
+    if(!obj||!btn)return;
+    const w=Number(btn.dataset.gridW)||1,h=Number(btn.dataset.gridH)||1;
+    obj.position.set((x+w/2-12)*1.48,0,(y+h/2-10)*1.48);
+    updateBuildingHitTargets();
+  }
+  window.CRASHBASH_VILLAGE={
+    screenToCell,
+    previewBuildingPosition,
+    refreshHitTargets:()=>{updateGridOverlay();updateBuildingHitTargets();}
+  };
   function updateAmbientAnimations(t,now){
     if(!reducedMotion){for(let i=0;i<windObjects.length;i++){const tree=windObjects[i];tree.rotation.z=Math.sin(t*.72+tree.userData.windPhase)*tree.userData.windStrength;}}
     const showLevels=view.zoom>=1.35;
