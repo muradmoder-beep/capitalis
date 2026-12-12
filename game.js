@@ -289,11 +289,29 @@
       startBuildingDrag(b,btn,grid,e);
     });
   }
+  let placementPreview=null;
+  function clearPlacementPreview(){placementPreview?.remove();placementPreview=null;}
+  function updatePlacementPreview(event){
+    if(!pendingBuild||!buildMode||editMode){clearPlacementPreview();return;}
+    const grid=$("villageGrid");if(!grid)return;
+    const rect=grid.getBoundingClientRect();
+    const x=Math.floor((event.clientX-rect.left)/(rect.width/MAP_WIDTH));
+    const y=Math.floor((event.clientY-rect.top)/(rect.height/MAP_HEIGHT));
+    if(x<0||y<0||x>=MAP_WIDTH||y>=MAP_HEIGHT){clearPlacementPreview();return;}
+    const [w,h]=footprint(pendingBuild);
+    if(!placementPreview){placementPreview=document.createElement("div");placementPreview.className="placement-preview";placementPreview.setAttribute("aria-hidden","true");grid.appendChild(placementPreview);}
+    placementPreview.style.gridColumn=(x+1)+" / span "+w;
+    placementPreview.style.gridRow=(y+1)+" / span "+h;
+    const valid=fitsBuilding(x,y,w,h);
+    placementPreview.classList.toggle("invalid",!valid);
+    placementPreview.title=valid?"Можно построить":"Место занято или не хватает клеток";
+  }
   function renderVillage() {
-    const grid=$("villageGrid"); grid.innerHTML="";
+    const grid=$("villageGrid"); clearPlacementPreview(); grid.innerHTML="";
     if(!grid.dataset.dragHandlers){
       grid.dataset.dragHandlers="1";
-      grid.addEventListener("pointermove",e=>updateBuildingDrag(e),{passive:false});
+      grid.addEventListener("pointermove",e=>{updateBuildingDrag(e);updatePlacementPreview(e);},{passive:false});
+      grid.addEventListener("pointerleave",()=>{if(!draggedBuilding)clearPlacementPreview();});
       grid.addEventListener("pointerup",e=>finishBuildingDrag(e,false));
       grid.addEventListener("pointercancel",e=>finishBuildingDrag(e,true));
       grid.addEventListener("lostpointercapture",e=>{if(draggedBuilding?.pointerId===e.pointerId)finishBuildingDrag(e,true);});
@@ -424,10 +442,11 @@
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
       btn.querySelector("small").textContent=locked?"Откроется на Ратуше "+item.th+" уровня":capped?"Лимит построек достигнут":(count?"Есть: "+count+" · ":"")+(item.type==="wall"?"Ставь сегменты подряд · ":"")+"Размер: "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" · Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
-      btn.addEventListener("click",()=>{if(locked||capped)return;if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;if(editMode)ensureEditorToolbar();renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
+      btn.addEventListener("click",()=>{if(locked||capped)return;if(pendingBuild?.type===item.type){pendingBuild=null;clearPlacementPreview();renderBuildList();toast("Выбор постройки отменён");return;}if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}if(!buildMode){toast("Сначала открой строительство");return;}pendingBuild=item;clearPlacementPreview();renderBuildList();toast(item.name+" · "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки · выбери место");});el.appendChild(btn);
     });
   }
   function placeBuilding(item,x,y) {
+    if(!buildMode||editMode){toast("Открой обычный режим строительства");return;}
     if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}
     if(state.buildings.length>=100){toast("Достигнут лимит построек");return;}
     const hallLevel=state.buildings.find(b=>b.type==="townhall")?.level||1;
@@ -481,8 +500,8 @@
     else if(action==="tasks")showScreen("tasksScreen");
     else if(action==="shop"){
       showScreen("villageScreen");
-      if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");renderBuildList();toast("Строительство закрыто");}
-      else{if(editMode)setEditMode(false);buildMode=true;pendingBuild=null;document.body.classList.add("shop-open");renderBuildList();toast("Выбери постройку, затем свободное место на карте");}
+      if(buildMode){buildMode=false;pendingBuild=null;clearPlacementPreview();document.body.classList.remove("shop-open");renderBuildList();toast("Строительство закрыто");}
+      else{if(editMode)setEditMode(false);buildMode=true;pendingBuild=null;document.body.classList.add("shop-open");renderBuildList();toast("Выбери постройку — призрак покажет размер и свободное место");}
     }
     else if(action==="edit"){showScreen("villageScreen");if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");}setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
