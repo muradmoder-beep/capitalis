@@ -198,6 +198,23 @@
     const b=state.buildings.find(v=>v.id===state.selected)||state.buildings[0]; if(!b)return;
     $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
     $("selectedLevel").textContent="Уровень "+b.level+" · "+b.desc;
+    const [buildingW,buildingH]=footprint(b);
+    const detailLines={
+      townhall:["Главное здание деревни","Открывает новые постройки и уровни."],
+      goldmine:["Добыча: "+(0.5*b.level).toFixed(1)+" золота/сек.","Добывает золото автоматически."],
+      elixir:["Добыча: "+(0.5*b.level).toFixed(1)+" эликсира/сек.","Добывает эликсир автоматически."],
+      barracks:["Назначение: обучение бойцов.","Очередь войск доступна во вкладке «Армия»."],
+      cannon:["Тип: оборонительное сооружение.","Защищает деревню от нападений."],
+      goldstorage:["Ресурс: золото.","Защищает накопленное золото."],
+      elixirstorage:["Ресурс: эликсир.","Защищает накопленный эликсир."],
+      wall:["Тип: оборонительное препятствие.","Замедляет войска противника."],
+      archertower:["Тип: оборонительная башня.","Защищает территорию деревни."],
+      mortar:["Тип: оборонительное сооружение.","Наносит урон по области."],
+      armycamp:["Вместимость: "+(20*b.level)+" бойцов.","Здесь размещается обученная армия."]
+    };
+    const details=detailLines[b.type]||["Здание деревни.","Уровень: "+b.level];
+    const detailsEl=$("selectedDetails");
+    if(detailsEl)detailsEl.innerHTML="<div><b>РАЗМЕР</b><span>"+buildingW+" × "+buildingH+" клетки</span></div><div><b>ХАРАКТЕРИСТИКИ</b><span>"+details[0]+"</span></div><div><b>НАЗНАЧЕНИЕ</b><span>"+details[1]+"</span></div>";
     const cost=costFor(b),hall=state.buildings.find(v=>v.type==="townhall"),hallLevel=hall?.level||1;
     const finish=b.upgradeFinishesAt?Date.parse(b.upgradeFinishesAt):0;
     const busy=state.buildings.some(v=>v!==b&&v.upgradeFinishesAt&&Date.parse(v.upgradeFinishesAt)>Date.now());
@@ -221,6 +238,7 @@
       };
     }
   }
+  $("buildingInfoButton")?.addEventListener("click",()=>toast("Характеристики выбранного здания показаны в этой панели."));
   function renderBuildList() {
     const el=$("buildList");el.innerHTML="";
     catalog.forEach(item=>{
