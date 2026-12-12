@@ -120,17 +120,19 @@
   }
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>showScreen(btn.dataset.screen)));
   $("trainButton").addEventListener("click",train);
+  $("startBattle").disabled=true;
   $("findBattle").addEventListener("click",()=>{
     if(state.trained<1){toast("Сначала обучи хотя бы одного бойца");return;}
     $("battlePrep").classList.remove("hidden");let left=15;$("prepTimer").textContent=left;
-    clearInterval(prepInterval);prepInterval=setInterval(()=>{left--; $("prepTimer").textContent=left;if(left<=0){clearInterval(prepInterval);$("prepTimer").textContent="ГОТОВО";}},1000);
+    $("startBattle").disabled=true;clearInterval(prepInterval);prepInterval=setInterval(()=>{left--; $("prepTimer").textContent=left;if(left<=0){clearInterval(prepInterval);$("prepTimer").textContent="ГОТОВО";$("startBattle").disabled=false;}},1000);
   });
   $("startBattle").addEventListener("click",()=>{
     if(state.trained<1){toast("Нет войск для атаки");return;}
+    if($("startBattle").disabled){toast("Дождись окончания подготовки");return;}
     clearInterval(prepInterval);const loot=Math.min(100+state.trained*20,Math.floor(state.gold*.25)+100);
     state.gold+=loot;state.trophies+=5;state.trained=Math.max(0,state.trained-1);
     state.tasks.battle=true;state.shieldUntil=Date.now()+3*60*60*1000;
-    $("battlePrep").classList.add("hidden");save();renderAll();toast("Победа! Добыча: "+loot+" золота · +5 трофеев");
+    $("battlePrep").classList.add("hidden");$("startBattle").disabled=true;save();renderAll();toast("Победа! Добыча: "+loot+" золота · +5 трофеев");
   });
   document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>toast("Кристаллы и покупки подключим на следующем этапе.")));
   function renderTasks(){
