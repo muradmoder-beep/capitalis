@@ -477,3 +477,12 @@ body{padding:0}
  .battle-board{grid-template-rows:repeat(20,minmax(0,1fr))!important;min-height:0!important;height:100%!important}
  .battle-lanes{grid-template-columns:repeat(12,minmax(0,1fr))!important}
 }
+
+/* Keep selected building controls available in the landscape village. */
+@media (orientation:landscape){
+ .selected-panel{display:flex!important;position:absolute!important;z-index:9!important;left:18px!important;bottom:126px!important;width:min(270px,34vw)!important;margin:0!important;padding:7px 9px!important;background:#192b20ed!important;backdrop-filter:blur(8px);box-shadow:0 4px 14px #0007}
+ .selected-panel .selected-icon{font-size:23px;width:30px}
+ .selected-panel .selected-info b{font-size:10px}
+ .selected-panel .selected-info small{font-size:8px}
+ .selected-panel .action-button{font-size:8px;padding:6px 8px}
+}
