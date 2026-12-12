@@ -39,3 +39,12 @@ body{padding:0}
 .topbar{padding-top:calc(10px + env(safe-area-inset-top));height:calc(62px + env(safe-area-inset-top))}
 .bottom-nav{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
 @media(min-width:500px){#app{max-width:620px}}
+
+/* Keep the game clear of Telegram's fullscreen controls and fit village labels. */
+:root{--cb-telegram-top-inset:48px;--cb-telegram-left-inset:0px;--cb-telegram-right-inset:0px}
+#app{padding-top:var(--cb-telegram-top-inset,48px);padding-left:var(--cb-telegram-left-inset,0px);padding-right:var(--cb-telegram-right-inset,0px)}
+.topbar{padding-left:calc(16px + var(--cb-telegram-left-inset,0px));padding-right:calc(16px + var(--cb-telegram-right-inset,0px))}
+.village-grid{inset:30px 14px 24px;gap:3px}
+.building .building-label{font-size:clamp(6px,2.35vw,8px);line-height:1.05;white-space:normal;text-align:center;max-width:100%;overflow-wrap:anywhere}
+.building .lvl{font-size:7px;padding:1px 3px}
+@media(min-width:500px){#app{padding-top:var(--cb-telegram-top-inset,48px)}}
