@@ -486,3 +486,11 @@ body{padding:0}
  .selected-panel .selected-info small{font-size:8px}
  .selected-panel .action-button{font-size:8px;padding:6px 8px}
 }
+
+/* Smoother touch handling and clearer 3D scene on mobile. */
+.village-frame{overflow:hidden;touch-action:none;-webkit-tap-highlight-color:transparent}
+.village-3d{image-rendering:auto;transform:translateZ(0);backface-visibility:hidden}
+.village-grid{will-change:left,top,width,height;transform:translateZ(0)}
+.village-grid .building{backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
+.village-grid .building.selected .building-label{box-shadow:0 3px 10px #0009,0 0 0 1px #f7df9a88}
+.village-grid .building-label{filter:drop-shadow(0 2px 3px #0009)}
