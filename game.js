@@ -16,6 +16,12 @@
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
+  if (Number(state.gridVersion||1)<2) {
+    state.buildings=state.buildings.map(b=>({...b,x:Number(b.x||0)*2,y:Number(b.y||0)*2}));
+    state.gridVersion=2;
+    try{localStorage.setItem("crashbash-save",JSON.stringify(state));}catch{}
+  }
+  let pendingBuild=null;
   let toastTimeout = null;
 
   const catalog = [
@@ -53,19 +59,29 @@
   }
   function renderVillage() {
     const grid=$("villageGrid"); grid.innerHTML="";
-    for(let y=0;y<4;y++) for(let x=0;x<5;x++) {
-      const b=state.buildings.find(v=>v.x===x&&v.y===y);
+    grid.style.gridTemplateColumns="repeat(10,minmax(0,1fr))";
+    grid.style.gridTemplateRows="repeat(8,minmax(0,1fr))";
+    for(let y=0;y<8;y++) for(let x=0;x<10;x++) {
+      const b=state.buildings.find(v=>Number(v.x)===x&&Number(v.y)===y);
       const cell=document.createElement("div"); cell.className="plot"+(b?" occupied":" empty");
+      cell.dataset.x=String(x);cell.dataset.y=String(y);
       if(b) {
         const btn=document.createElement("button"); btn.className="building"+(b.id===state.selected?" selected":"");
         btn.innerHTML='<span class="emoji"></span><span class="building-label"></span><span class="lvl"></span>';
         btn.querySelector(".emoji").textContent=b.icon; btn.querySelector(".building-label").textContent=b.name;
         btn.querySelector(".lvl").textContent="УР. "+b.level;
         btn.setAttribute("aria-label",b.name+" уровень "+b.level);
-        btn.addEventListener("click",()=>{state.selected=b.id;save();renderVillage();renderSelected();});
+        btn.addEventListener("click",()=>{state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();});
         cell.appendChild(btn);
       } else {
-        cell.addEventListener("click",()=>toast("Выбери постройку в разделе «Строительство»"));
+        cell.addEventListener("click",()=>{
+          const x=Number(cell.dataset.x),y=Number(cell.dataset.y);
+          if(state.buildings.some(v=>Number(v.x)===x&&Number(v.y)===y))return;
+          if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
+          const moving=state.buildings.find(v=>String(v.id)===String(state.selected));
+          if(!moving){toast("Сначала выбери здание");return;}
+          moving.x=x;moving.y=y;save();renderAll();toast(moving.name+" перемещена!");
+        });
       }
       grid.appendChild(cell);
     }
@@ -88,22 +104,19 @@
     const el=$("buildList");el.innerHTML="";
     catalog.forEach(item=>{
       const count=state.buildings.filter(b=>b.type===item.type).length;
-      const btn=document.createElement("button");btn.className="build-card";
+      const btn=document.createElement("button");btn.className="build-card"+(pendingBuild?.type===item.type?" selected-build":"");
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
       btn.querySelector("small").textContent=(count?"Есть: "+count+" · ":"")+"Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
-      btn.addEventListener("click",()=>placeBuilding(item));el.appendChild(btn);
+      btn.addEventListener("click",()=>{if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Теперь нажми на свободную клетку деревни");});el.appendChild(btn);
     });
   }
-  function placeBuilding(item) {
-    if(state.buildings.some(b=>b.type===item.type&&item.type==="wall"&&b.level<0)){toast("");return;}
+  function placeBuilding(item,x,y) {
     if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}
-    const spot=[];for(let y=0;y<4;y++)for(let x=0;x<5;x++)if(!state.buildings.some(b=>b.x===x&&b.y===y))spot.push({x,y});
-    if(!spot.length){toast("В деревне пока нет свободного места");return;}
+    if(state.buildings.some(b=>Number(b.x)===x&&Number(b.y)===y)){toast("Эта клетка занята");return;}
     state[item.currency]-=item.cost;
-    const p=spot[Math.floor(spot.length/2)];
-    const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x:p.x,y:p.y,desc:item.desc};
-    state.buildings.push(b);state.selected=b.id;save();renderAll();toast(item.name+" построена!");
+    const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
+    state.buildings.push(b);state.selected=b.id;pendingBuild=null;save();renderAll();toast(item.name+" построена!");
   }
   function renderQueue() {
     $("campCount").textContent=state.trained+" / 20";$("armyCount").textContent=state.trained+" войск";
@@ -205,17 +218,17 @@
   function renderBattleBoard(){
     const board=$("battleBoard");board.innerHTML="";
     const buildings=currentBattleState?.buildings||[];
-    const cols=Math.max(5,...buildings.map(b=>Number(b.x||0)+1));
-    const rows=Math.max(4,...buildings.map(b=>Number(b.y||0)+1));
+    const cols=10,rows=8;
+    const legacyLayout=buildings.length>0&&buildings.every(b=>Number(b.x||0)<=4&&Number(b.y||0)<=3);
     board.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
-    board.style.gridTemplateRows="repeat("+rows+",minmax(66px,1fr))";
+    board.style.gridTemplateRows="repeat("+rows+",minmax(34px,1fr))";
     for(let i=0;i<cols*rows;i++){
       const ground=document.createElement("div");ground.className="battle-ground-cell";ground.setAttribute("aria-hidden","true");board.appendChild(ground);
     }
     buildings.forEach((b,index)=>{
       const btn=document.createElement("button");btn.className="battle-building"+(Number(b.hp)<=0?" destroyed":"");
       btn.dataset.buildingId=String(b.id);
-      const x=Math.max(0,Math.min(cols-1,Number(b.x||0))),y=Math.max(0,Math.min(rows-1,Number(b.y||0)));
+      const x=Math.max(0,Math.min(cols-1,Number(b.x||0)*(legacyLayout?2:1))),y=Math.max(0,Math.min(rows-1,Number(b.y||0)*(legacyLayout?2:1)));
       btn.style.gridColumn=String(x+1);btn.style.gridRow=String(y+1);
       const title=document.createElement("b");title.textContent=(buildingIcons[b.type]||"🏚️")+" "+(buildingNames[b.type]||"Постройка");
       const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"УР. "+b.level+" · "+b.hp+"/"+b.max_hp;
@@ -245,7 +258,7 @@
     const boardRect=board.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
     const troop=document.createElement("span");troop.className="battle-troop";troop.textContent="🏃";troop.setAttribute("aria-label","Боец бежит к зданию");
     board.appendChild(troop);
-    const cols=Math.max(1,Number(getComputedStyle(board).gridTemplateColumns.split(" ").length));
+    const cols=10;
     const lane=Math.max(0,Math.min(cols-1,selectedDeployLane));
     const startX=(lane+.5)*boardRect.width/cols-17,startY=boardRect.height-42;
     const endX=targetRect.left-boardRect.left+targetRect.width/2-17,endY=targetRect.top-boardRect.top+targetRect.height/2-17;
@@ -436,10 +449,11 @@
             icon: template.icon,
             desc: template.desc,
             level: Number(row.level) || 1,
-            x: Number(row.grid_x),
-            y: Number(row.grid_y)
+            x: Number(row.grid_x)*2,
+            y: Number(row.grid_y)*2
           };
         }).filter(Boolean);
+        state.gridVersion=2;
         if (!state.buildings.length) state.buildings = defaults.buildings.map(b => ({...b}));
         state.selected = state.buildings.some(b => String(b.id) === String(state.selected))
           ? String(state.selected)
