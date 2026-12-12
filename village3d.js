@@ -3,7 +3,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const canvas=document.getElementById("village3d");
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
-  let renderer,scene,camera,world,raf=0,resizeObserver;\n  let view={x:0,z:0,zoom:1};\n  const pointers=new Map();\n  let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
+  let renderer,scene,camera,world,raf=0,resizeObserver;
+  let view={x:0,z:0,zoom:1};
+  const pointers=new Map();
+  let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
   const clock=new THREE.Clock();
   const palette={
@@ -98,7 +101,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       for(let i=0;i<13;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.07,0),materials.stoneDark);rock.position.set(-6.3+(i*1.03)%12,.08,((i*7)%11)-5.3);rock.scale.y=.55;rock.castShadow=true;world.add(rock);}
       syncBuildings();resize();
       const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
-      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);\n      setupMapGestures();
+      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
+      setupMapGestures();
       document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)animate();});
       animate();
     }catch(error){console.warn("CRASH BASH 3D scene unavailable",error);canvas.style.display="none";grid.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");}
@@ -119,8 +123,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function resize(){
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
     renderer.setSize(w,h,false);
-    const frustumH=aspect>1.3?13.8:17.2,frustumW=frustumH*aspect;
-    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.updateProjectionMatrix();
+    const frustumH=aspect>1.3?12.4:15.5,frustumW=frustumH*aspect;
+    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=view.zoom;camera.updateProjectionMatrix();
   }
 
   function applyView(){
@@ -146,7 +150,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       if(pointers.size===1){
         const now=Date.now();
         if(now-lastTap<320&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<28){
-          zoomAt(view.zoom>1.05?1:1.65);lastTap=0;
+          zoomAt(view.zoom>1.05?1:1.65);suppressNextClick=true;lastTap=0;
         }else lastTap=now;
         lastTapX=e.clientX;lastTapY=e.clientY;
         panStart={x:e.clientX,y:e.clientY,viewX:view.x,viewZ:view.z,moved:false};
@@ -169,6 +173,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;
         if(Math.hypot(dx,dy)>5)panStart.moved=true;
         if(panStart.moved){
+          suppressNextClick=true;
           const worldPerPixel=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
           view.x=panStart.viewX-dx*worldPerPixel;
           view.z=panStart.viewZ+dy*worldPerPixel*.72;
@@ -184,8 +189,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     frame.addEventListener("pointerup",finish);
     frame.addEventListener("pointercancel",finish);
     frame.addEventListener("lostpointercapture",finish);
+    frame.addEventListener("click",e=>{if(suppressNextClick){suppressNextClick=false;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}},true);
   }
-\n  function animate(){
+
+  function animate(){
     if(!renderer||document.hidden){raf=0;return;}
     raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
     for(const obj of objects.values()){
