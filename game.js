@@ -201,7 +201,7 @@
       memberBtn?.classList.add("dragging");
       return {building:item,btn:memberBtn,preview,dx:Number(item.x)-Number(b.x),dy:Number(item.y)-Number(b.y)};
     });
-    draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),valid:true,btn,building:b,grid,previews,offsetX,offsetY,members,movingIds};
+    draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),originX:Number(b.x),originY:Number(b.y),valid:true,btn,building:b,grid,previews,offsetX,offsetY,members,movingIds};
     try{grid.setPointerCapture(e.pointerId);}catch(_){}
     updateBuildingDrag(e);
   }
@@ -249,7 +249,7 @@
     suppressBuildingClick=true;
     if(!cancelled&&drag.moved&&drag.valid){
       pushEditorUndo();
-      drag.members.forEach(member=>{member.x=drag.x+(Number(member.x)-Number(drag.building.x));member.y=drag.y+(Number(member.y)-Number(drag.building.y));});
+      drag.members.forEach(member=>{member.x=drag.x+(Number(member.x)-drag.originX);member.y=drag.y+(Number(member.y)-drag.originY);});
       hasBuildingSelection=false;
       if(!editMode)save();
       renderAll();toast(drag.members.length>1?"Группа зданий перемещена":drag.building.name+" перемещено!");
@@ -434,9 +434,9 @@
     const count=state.buildings.filter(b=>b.type===item.type).length;
     if(hallLevel<(item.th||1)||count>=(item.limit||100)){toast("Эта постройка пока недоступна");return;}
     const [w,h]=footprint(item);if(!fitsBuilding(x,y,w,h)){toast("Здание не помещается: нужно "+w+"×"+h+" свободных клеток");return;}
+    pushEditorUndo();
     state[item.currency]-=item.cost;
     const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
-    pushEditorUndo();
     state.buildings.push(b);state.selected=b.id;
     const remaining=state[item.currency]-item.cost;
     const nextCount=count+1;
