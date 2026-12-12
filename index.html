@@ -48,6 +48,13 @@
 
       <section id="battleScreen" class="screen">
         <div class="page-heading"><span class="eyebrow">МУЛЬТИПЛЕЕРНЫЕ СРАЖЕНИЯ</span><h1>Нападение</h1><p>Найди соперника, продумай атаку и забери ресурсы.</p></div>
+        <div class="battle-tabs" role="tablist">
+          <button class="battle-tab active" data-battle-tab="attack">⚔️ АТАКА</button>
+          <button class="battle-tab" data-battle-tab="defense">🛡 ЗАЩИТА</button>
+          <button class="battle-tab" data-battle-tab="journal">📜 ЖУРНАЛ</button>
+        </div>
+        <p id="leagueInfo" class="league-info">Загружаем лигу...</p>
+        <div id="attackPanel" class="battle-panel">
         <div class="battle-card"><div class="battle-art">🏰 ⚔️ 🏰</div><b>Поиск противника</b><p>Войска из лагеря отправятся в бой. После нахождения соперника можно сразу переходить к атаке.</p><div class="battle-stats"><span>🎖 Трофеи <b id="trophies">0</b></span><span>🛡 Щит <b id="shield">Нет</b></span></div><button id="findBattle" class="primary-button">НАЙТИ ПРОТИВНИКА</button><small class="note">Реальные соперники. Урон и награды рассчитываются на сервере.</small></div>
         <div id="battlePrep" class="prep-card hidden">
           <span class="eyebrow">СОПЕРНИК НАЙДЕН</span>
@@ -58,10 +65,23 @@
           <button id="finishBattle" class="primary-button hidden">ЗАВЕРШИТЬ БОЙ</button>
           <p id="battleResult" class="battle-result"></p>
         </div>
-        <div class="queue-card battle-history-card">
-          <div class="section-title"><h2>Лига и журнал боёв</h2><button id="refreshBattleHistory" class="action-button">ОБНОВИТЬ</button></div>
-          <p id="leagueInfo" class="note">Загружаем лигу...</p>
-          <div id="battleHistory" class="queue-empty">История боёв появится здесь.</div>
+        </div>
+        <div id="defensePanel" class="battle-panel hidden">
+          <div class="queue-card">
+            <div class="section-title"><h2>Защита деревни</h2><button id="refreshDefense" class="action-button">ОБНОВИТЬ</button></div>
+            <p class="note">Здесь отображаются завершённые нападения на твою деревню.</p>
+            <div id="defenseHistory" class="queue-empty">Загружаем оборону...</div>
+          </div>
+          <div class="queue-card defense-shield-card">
+            <b>🛡 Щит деревни</b>
+            <p id="defenseShieldInfo" class="note">Проверяем состояние щита...</p>
+          </div>
+        </div>
+        <div id="journalPanel" class="battle-panel hidden">
+          <div class="queue-card battle-history-card">
+            <div class="section-title"><h2>Журнал боёв</h2><button id="refreshBattleHistory" class="action-button">ОБНОВИТЬ</button></div>
+            <div id="battleHistory" class="queue-empty">История боёв появится здесь.</div>
+          </div>
         </div>
       </section>
 
@@ -81,6 +101,6 @@
     </nav>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="game.js?v=20261212-5"></script>
+  <script src="game.js?v=20261212-6"></script>
 </body>
 </html>
