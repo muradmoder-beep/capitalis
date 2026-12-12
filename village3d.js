@@ -123,6 +123,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       beam(.52,1.86,-.38,.8,.09,.09,materials.gold,.55);
       g.add(box(.1,.55,.1,materials.metal,0,2.05,-.2));
       g.add(box(.48,.25,.04,materials.redRoof,.25,2.15,-.2));
+      // Crossed golden beams and a bold shield mark the barracks entrance.
+      beam(-.48,1.92,D*.405,.48,.075,.075,materials.gold,-.48);
+      beam(.48,1.92,D*.405,.48,.075,.075,materials.gold,.48);
+      const shield=new THREE.Mesh(new THREE.ConeGeometry(.22,.38,5),materials.gold);
+      shield.position.set(0,1.88,D*.49);shield.rotation.z=Math.PI;shield.castShadow=true;g.add(shield);
+      const shieldCore=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),materials.redRoof);
+      shieldCore.position.set(0,1.91,D*.525);g.add(shieldCore);
     }else if(type==="goldmine"){
       // Open mine entrance with timber headframe, visible gold ore and a short minecart track.
       g.add(box(W*.86,.18,D*.82,materials.wood,0,.42,0));
@@ -201,6 +208,19 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(box(.08,.48,.08,materials.gold,.12,.8,D*.46));
       roof(g,W*.96,D*.9,1.05,materials.redRoof,1.65);
       const flag=new THREE.Group();flag.position.set(0,2.72,0);flag.add(box(.045,.8,.045,materials.gold,0,.4,0));flag.add(box(.48,.27,.035,materials.redRoof,.22,.64,0));g.add(flag);g.userData.flag=flag;
+      // Town-hall facade: bright windows, framed gate and a royal crest.
+      for(const sx of [-.43,.43]){
+        box(.34,.48,.09,materials.wood,sx,1.2,D*.395);
+        box(.22,.34,.045,materials.glass,sx,1.2,D*.45);
+        box(.055,.38,.055,materials.gold,sx,1.2,D*.48);
+        box(.28,.055,.055,materials.gold,sx,1.2,D*.48);
+      }
+      box(.58,.12,.12,materials.gold,0,1.36,D*.48);
+      box(.58,.12,.12,materials.gold,0,.36,D*.48);
+      const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),materials.gold);
+      crest.position.set(0,2.18,D*.34);crest.castShadow=true;g.add(crest);
+      const crestGem=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),materials.redRoof);
+      crestGem.position.set(0,2.18,D*.39);g.add(crestGem);
     }else{
       g.add(box(W*.78,1.15,D*.78,materials.wood,0,.95,0));
       roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
@@ -217,7 +237,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         corner.position.set(sx*W*.455,.39,sz*D*.455);corner.castShadow=true;g.add(corner);
       }
       // A small front-facing wooden sign gives utility buildings a readable, storybook finish.
-      if(!["cannon","mortar","archertower"].includes(type)){
+      if(!["cannon","mortar","archertower","barracks","townhall"].includes(type)){
         const sign=box(.42,.22,.07,materials.wood,0,1.72,D*.49);
         sign.rotation.z=0;
         const emblem=new THREE.Mesh(new THREE.OctahedronGeometry(.095,0),type==="elixir"||type==="elixirstorage"?materials.purpleLight:materials.gold);
