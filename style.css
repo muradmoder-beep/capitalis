@@ -869,3 +869,6 @@ body.reduced-effects *{animation-duration:.01ms!important;transition-duration:.0
 body.map-zoomed .village-grid .building>.lvl{opacity:.72!important}
 .village-grid .building.selected>.lvl,.village-grid .building:focus-visible>.lvl{opacity:.96!important;background:#132017ed!important}
 @media (prefers-reduced-motion:reduce){.village-grid .building>.lvl{transition:none!important}}
+
+/* Building levels are rendered as world-anchored 3D badges, never as screen overlays. */
+.village-grid .building .lvl{display:none!important}
