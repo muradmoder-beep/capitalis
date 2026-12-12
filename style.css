@@ -707,3 +707,10 @@ body.edit-mode .village-bottom-actions [data-quick="edit"]{background:linear-gra
 @media (orientation:landscape) and (max-height:520px){.editor-toolbar{right:max(5px,env(safe-area-inset-right));width:clamp(104px,13vw,126px);max-height:calc(100% - 12px);padding:5px 5px;gap:5px}.editor-toolbar.visible{gap:5px}.editor-toolbar-title{font-size:8px;padding:2px 1px 4px}.editor-toolbar-actions{gap:4px}.editor-toolbar button{min-height:29px;padding:5px 3px;font-size:8px}}
 @media (orientation:landscape) and (max-width:700px){.editor-toolbar{width:104px;right:max(4px,env(safe-area-inset-right))}.editor-toolbar button{font-size:7px}}
 
+
+
+/* CRASH BASH: connected wall segments form one continuous defensive line. */
+.village-grid .building[data-building-type="wall"]{z-index:5;overflow:visible}
+.village-grid .building[data-building-type="wall"] .building-art{overflow:visible}
+.village-grid .building[data-building-type="wall"] .building-art svg{overflow:visible;filter:drop-shadow(0 2px 2px #17201499)}
+.village-grid .building[data-building-type="wall"] .building-label{font-size:7px;opacity:.78}
