@@ -168,7 +168,10 @@
       if(!occupied.has(x+","+y)){
         cell.setAttribute("aria-label","Свободная клетка "+(x+1)+", "+(y+1));
         cell.addEventListener("click",()=>{
-          if(!editMode)return;
+          if(!editMode){
+            if(hasBuildingSelection){hasBuildingSelection=false;renderVillage();}
+            return;
+          }
           if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
           const moving=state.buildings.find(v=>String(v.id)===String(state.selected));
           if(!moving){toast("Сначала выбери здание");return;}
