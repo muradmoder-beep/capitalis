@@ -205,6 +205,7 @@
     const board=$("battleBoard");board.innerHTML="";
     (currentBattleState?.buildings||[]).forEach(b=>{
       const btn=document.createElement("button");btn.className="battle-building"+(Number(b.hp)<=0?" destroyed":"");
+      btn.dataset.buildingId=String(b.id);
       const title=document.createElement("b");title.textContent=(buildingIcons[b.type]||"🏚️")+" "+(buildingNames[b.type]||"Постройка");
       const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"Прочность: "+b.hp+" / "+b.max_hp;
       btn.append(title,hp);btn.disabled=Number(b.hp)<=0||battleActionBusy||currentBattleUnits<=Number(currentBattleState.deployed||0);
@@ -215,10 +216,39 @@
     $("startBattle").classList.add("hidden");$("finishBattle").classList.remove("hidden");
     $("finishBattle").disabled=used===0||battleActionBusy;
   }
+  async function animateTroopTo(buildingId){
+    const board=$("battleBoard");
+    const target=Array.from(board.querySelectorAll(".battle-building")).find(el=>el.dataset.buildingId===String(buildingId));
+    if(!board||!target)return;
+    const boardRect=board.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
+    const troop=document.createElement("span");
+    troop.className="battle-troop";
+    troop.textContent="🪖";
+    troop.setAttribute("aria-label","Боец атакует");
+    board.appendChild(troop);
+    const startX=boardRect.width/2-18,startY=boardRect.height-34;
+    const endX=targetRect.left-boardRect.left+targetRect.width/2-18;
+    const endY=targetRect.top-boardRect.top+targetRect.height/2-18;
+    troop.style.left=startX+"px";troop.style.top=startY+"px";
+    if(troop.animate){
+      await troop.animate([
+        {transform:"translate(0,0) scale(.8)",opacity:0},
+        {transform:"translate("+(endX-startX)+"px,"+(endY-startY)+"px) scale(1.12)",opacity:1,offset:.82},
+        {transform:"translate("+(endX-startX)+"px,"+(endY-startY)+"px) scale(.72)",opacity:0}
+      ],{duration:850,easing:"ease-in-out"}).finished.catch(()=>{});
+    }
+    target.classList.add("battle-hit");
+    setTimeout(()=>target.classList.remove("battle-hit"),420);
+    troop.remove();
+  }
   async function attackBuilding(buildingId){
     if(battleActionBusy)return;
     battleActionBusy=true;renderBattleBoard();
-    try{const data=await battlePost({action:"attack_building",battle_id:currentBattleId,building_id:buildingId});currentBattleState=data.battle_state;renderBattleBoard();toast("Боец атаковал постройку!");}
+    try{
+      const data=await battlePost({action:"attack_building",battle_id:currentBattleId,building_id:buildingId});
+      await animateTroopTo(buildingId);
+      currentBattleState=data.battle_state;renderBattleBoard();toast("Боец атаковал постройку!");
+    }
     catch(e){toast(e.message||"Не удалось отправить бойца");}
     finally{battleActionBusy=false;renderBattleBoard();}
   }
