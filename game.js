@@ -201,45 +201,70 @@
   $("refreshDefense")?.addEventListener("click",loadBattleOverview);
   const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена"};
   const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱"};
+  let selectedDeployLane=2;
   function renderBattleBoard(){
     const board=$("battleBoard");board.innerHTML="";
-    (currentBattleState?.buildings||[]).forEach(b=>{
+    const buildings=currentBattleState?.buildings||[];
+    const cols=Math.max(5,...buildings.map(b=>Number(b.x||0)+1));
+    const rows=Math.max(4,...buildings.map(b=>Number(b.y||0)+1));
+    board.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
+    board.style.gridTemplateRows="repeat("+rows+",minmax(66px,1fr))";
+    for(let i=0;i<cols*rows;i++){
+      const ground=document.createElement("div");ground.className="battle-ground-cell";ground.setAttribute("aria-hidden","true");board.appendChild(ground);
+    }
+    buildings.forEach((b,index)=>{
       const btn=document.createElement("button");btn.className="battle-building"+(Number(b.hp)<=0?" destroyed":"");
       btn.dataset.buildingId=String(b.id);
+      const x=Math.max(0,Math.min(cols-1,Number(b.x||0))),y=Math.max(0,Math.min(rows-1,Number(b.y||0)));
+      btn.style.gridColumn=String(x+1);btn.style.gridRow=String(y+1);
       const title=document.createElement("b");title.textContent=(buildingIcons[b.type]||"🏚️")+" "+(buildingNames[b.type]||"Постройка");
-      const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"Прочность: "+b.hp+" / "+b.max_hp;
-      btn.append(title,hp);btn.disabled=Number(b.hp)<=0||battleActionBusy||currentBattleUnits<=Number(currentBattleState.deployed||0);
+      const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"УР. "+b.level+" · "+b.hp+"/"+b.max_hp;
+      const bar=document.createElement("span");bar.className="battle-hp";const fill=document.createElement("i");fill.style.width=Math.max(0,Math.min(100,Number(b.hp)/Math.max(1,Number(b.max_hp))*100))+"%";bar.appendChild(fill);
+      btn.append(title,hp,bar);btn.disabled=Number(b.hp)<=0||battleActionBusy||currentBattleUnits<=Number(currentBattleState.deployed||0);
       btn.addEventListener("click",()=>attackBuilding(b.id));board.appendChild(btn);
     });
     const used=Number(currentBattleState?.deployed||0),left=Math.max(0,currentBattleUnits-used);
-    $("battleStats").textContent="Бойцы: "+left+" осталось · "+used+" отправлено";
+    $("battleStats").textContent="🪖 Бойцы: "+left+" осталось · "+used+" отправлено";
     $("startBattle").classList.add("hidden");$("finishBattle").classList.remove("hidden");
     $("finishBattle").disabled=used===0||battleActionBusy;
+    const lanes=$("battleLanes");
+    if(lanes){
+      lanes.innerHTML="";
+      for(let i=0;i<cols;i++){
+        const lane=document.createElement("button");lane.type="button";lane.className="battle-lane"+(i===selectedDeployLane?" active":"");
+        lane.textContent=""+(i+1);lane.setAttribute("aria-label","Точка высадки "+(i+1));
+        lane.addEventListener("click",()=>{selectedDeployLane=i;renderBattleBoard();});
+        lanes.appendChild(lane);
+      }
+    }
   }
   async function animateTroopTo(buildingId){
     const board=$("battleBoard");
     const target=Array.from(board.querySelectorAll(".battle-building")).find(el=>el.dataset.buildingId===String(buildingId));
     if(!board||!target)return;
     const boardRect=board.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
-    const troop=document.createElement("span");
-    troop.className="battle-troop";
-    troop.textContent="🪖";
-    troop.setAttribute("aria-label","Боец атакует");
+    const troop=document.createElement("span");troop.className="battle-troop";troop.textContent="🏃";troop.setAttribute("aria-label","Боец бежит к зданию");
     board.appendChild(troop);
-    const startX=boardRect.width/2-18,startY=boardRect.height-34;
-    const endX=targetRect.left-boardRect.left+targetRect.width/2-18;
-    const endY=targetRect.top-boardRect.top+targetRect.height/2-18;
+    const cols=Math.max(1,Number(getComputedStyle(board).gridTemplateColumns.split(" ").length));
+    const lane=Math.max(0,Math.min(cols-1,selectedDeployLane));
+    const startX=(lane+.5)*boardRect.width/cols-17,startY=boardRect.height-42;
+    const endX=targetRect.left-boardRect.left+targetRect.width/2-17,endY=targetRect.top-boardRect.top+targetRect.height/2-17;
     troop.style.left=startX+"px";troop.style.top=startY+"px";
     if(troop.animate){
       await troop.animate([
         {transform:"translate(0,0) scale(.8)",opacity:0},
-        {transform:"translate("+(endX-startX)+"px,"+(endY-startY)+"px) scale(1.12)",opacity:1,offset:.82},
-        {transform:"translate("+(endX-startX)+"px,"+(endY-startY)+"px) scale(.72)",opacity:0}
-      ],{duration:850,easing:"ease-in-out"}).finished.catch(()=>{});
+        {transform:"translate("+(endX-startX)+"px,"+(endY-startY)+"px) scale(1.08)",opacity:1}
+      ],{duration:1050,easing:"cubic-bezier(.2,.7,.25,1)"}).finished.catch(()=>{});
+      troop.textContent="⚔️";troop.classList.add("battle-attacking");
+      for(let hit=0;hit<3;hit++){
+        target.classList.add("battle-hit");
+        await new Promise(resolve=>setTimeout(resolve,180));
+        target.classList.remove("battle-hit");
+        await new Promise(resolve=>setTimeout(resolve,110));
+      }
     }
-    target.classList.add("battle-hit");
-    setTimeout(()=>target.classList.remove("battle-hit"),420);
-    troop.remove();
+    const dust=document.createElement("span");dust.className="battle-impact";dust.textContent="💥";dust.style.left=endX+"px";dust.style.top=endY+"px";board.appendChild(dust);
+    setTimeout(()=>dust.remove(),650);troop.remove();
   }
   async function attackBuilding(buildingId){
     if(battleActionBusy)return;
