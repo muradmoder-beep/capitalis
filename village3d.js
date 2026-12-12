@@ -79,8 +79,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,48,92);
-      camera=new THREE.OrthographicCamera(-9,9,7,-7,.1,100);
-      camera.position.set(0,22,10);camera.lookAt(0,0,0);
+      camera=new THREE.OrthographicCamera(-18,18,11,-11,.1,150);
+      camera.position.set(view.x,22,view.z+10);camera.lookAt(view.x,0,view.z);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
@@ -146,7 +146,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
     renderer.setSize(w,h,false);
     const frustumH=aspect>1.3?17.5:22,frustumW=frustumH*aspect;
-    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=view.zoom;camera.updateProjectionMatrix();
+    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=view.zoom;camera.updateProjectionMatrix();updateGridOverlay();
   }
 
   function applyView(){
@@ -155,6 +155,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     camera.lookAt(target);
     camera.zoom=view.zoom;
     camera.updateProjectionMatrix();
+    updateGridOverlay();
   }
   function zoomAt(next){
     view.zoom=Math.max(.62,Math.min(3.2,next));
@@ -168,8 +169,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const clampView=()=>{
       const halfW=(camera.right-camera.left)/(2*view.zoom);
       const halfH=(camera.top-camera.bottom)/(2*view.zoom);
-      const limitX=Math.max(0,8.5-halfW*.48);
-      const limitZ=Math.max(0,6.8-halfH*.48);
+      const limitX=Math.max(0,17.76-halfW*.58);
+      const limitZ=Math.max(0,14.8-halfH*.58);
       view.x=Math.max(-limitX,Math.min(limitX,view.x));
       view.z=Math.max(-limitZ,Math.min(limitZ,view.z));
     };
