@@ -714,3 +714,24 @@ body.edit-mode .village-bottom-actions [data-quick="edit"]{background:linear-gra
 .village-grid .building[data-building-type="wall"] .building-art{overflow:visible}
 .village-grid .building[data-building-type="wall"] .building-art svg{overflow:visible;filter:drop-shadow(0 2px 2px #17201499)}
 .village-grid .building[data-building-type="wall"] .building-label{font-size:7px;opacity:.78}
+
+/* BUILD MODE: make empty map cells receive taps above the decorative HUD. */
+body.shop-open .village-grid{
+  z-index:24!important;
+  pointer-events:auto!important;
+}
+body.shop-open .village-grid .plot{
+  pointer-events:auto!important;
+  touch-action:manipulation;
+}
+body.shop-open .village-world-nav,
+body.shop-open .village-bottom-actions,
+body.shop-open .village-top-actions{
+  z-index:30!important;
+}
+body.shop-open .village-world-nav button,
+body.shop-open .village-bottom-actions button,
+body.shop-open .village-top-actions button{
+  position:relative;
+  z-index:31!important;
+}
