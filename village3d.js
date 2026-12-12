@@ -226,7 +226,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     try{
       renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
       // Crisp rendering on mobile: keep a higher internal resolution without blindly using full device DPR.
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.8:2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?2:2.5));
       renderer.shadowMap.enabled=!document.body.classList.contains("reduced-effects");renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
