@@ -4,7 +4,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
   let renderer,scene,camera,world,raf=0,resizeObserver;
-  let view={x:-7.4,z:-5.92,zoom:1};
+  let view={x:-11.84,z:-11.84,zoom:1};
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
@@ -85,12 +85,12 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
       sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(30.5,24.5),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
-      const inner=new THREE.Mesh(new THREE.PlaneGeometry(29.8,23.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
-      // Exact 20 x 16 tile grid; visible only in edit mode.
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(36.3,30.3),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
+      const inner=new THREE.Mesh(new THREE.PlaneGeometry(35.5,29.6),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
+      // Exact 24 x 20 placement grid; rendered only in edit mode.
       const gridPoints=[];
-      for(let x=0;x<=20;x++){const px=(x-10)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-11.84),new THREE.Vector3(px,.012,11.84));}
-      for(let z=0;z<=16;z++){const pz=(z-8)*1.48;gridPoints.push(new THREE.Vector3(-14.8,.012,pz),new THREE.Vector3(14.8,.012,pz));}
+      for(let x=0;x<=24;x++){const px=(x-12)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-14.8),new THREE.Vector3(px,.012,14.8));}
+      for(let z=0;z<=20;z++){const pz=(z-10)*1.48;gridPoints.push(new THREE.Vector3(-17.76,.012,pz),new THREE.Vector3(17.76,.012,pz));}
       const tileGridGeometry=new THREE.BufferGeometry().setFromPoints(gridPoints);
       const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.22}));
       world.add(tileGrid);
@@ -119,9 +119,28 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const key=id+":"+type+":"+x+":"+z+":"+w+":"+h;
       const old=objects.get(id);if(old?.userData.key===key)return;
       if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-10)*1.48,0,(z+h/2-8)*1.48);obj.userData.key=key;obj.userData.type=type;world.add(obj);objects.set(id,obj);
+      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;world.add(obj);objects.set(id,obj);
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
+  }
+  function updateGridOverlay(){
+    if(!camera||!frame||!grid)return;
+    camera.updateMatrixWorld(true);
+    const corners=[
+      new THREE.Vector3(-17.76,0,-14.8).project(camera),
+      new THREE.Vector3(17.76,0,-14.8).project(camera),
+      new THREE.Vector3(-17.76,0,14.8).project(camera),
+      new THREE.Vector3(17.76,0,14.8).project(camera)
+    ];
+    const w=frame.clientWidth||1,h=frame.clientHeight||1;
+    const xs=corners.map(p=>(p.x*.5+.5)*w),ys=corners.map(p=>(-.5*p.y+.5)*h);
+    const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top;
+    grid.style.setProperty("left",left+"px","important");
+    grid.style.setProperty("top",top+"px","important");
+    grid.style.setProperty("width",width+"px","important");
+    grid.style.setProperty("height",height+"px","important");
+    grid.style.setProperty("right","auto","important");
+    grid.style.setProperty("bottom","auto","important");
   }
   function resize(){
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
