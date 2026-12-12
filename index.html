@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="CRASH BASH — стратегия о строительстве деревни и сражениях.">
   <title>CRASH BASH</title>
-  <link rel="stylesheet" href="style.css?v=20261212-35">
+  <link rel="stylesheet" href="style.css?v=20261212-36">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
   (() => {
@@ -77,9 +77,9 @@
           <div class="map-label">ЗЕМЛИ CRASH BASH</div>
         </div>
         <div class="selected-panel" id="selectedPanel">
-          <div class="selected-icon" id="selectedIcon">🏰</div>
-          <div class="selected-info"><b id="selectedName">Ратуша</b><small id="selectedLevel">Уровень 1 · сердце деревни</small></div>
-          <button class="action-button" id="upgradeButton">УЛУЧШИТЬ</button>
+          <div class="selected-topline"><div class="selected-icon" id="selectedIcon">🏰</div><div class="selected-info"><b id="selectedName">Ратуша</b><small id="selectedLevel">Уровень 1 · сердце деревни</small></div></div>
+          <div class="selected-details" id="selectedDetails"><span>Нажми на здание, чтобы увидеть его характеристики.</span></div>
+          <div class="selected-actions"><button class="action-button" id="upgradeButton">УЛУЧШИТЬ</button><button class="info-button" id="buildingInfoButton" type="button">ⓘ ИНФО</button></div>
         </div>
         <div class="section-title"><h2>Строительство</h2><span>Выбери постройку</span></div>
         <div class="build-list" id="buildList"></div>
@@ -179,7 +179,7 @@
     },{once:true,passive:true});
   })();
   </script>
-  <script src="game.js?v=20261212-35"></script>
-  <script type="module" src="village3d.js?v=20261212-35"></script>
+  <script src="game.js?v=20261212-36"></script>
+  <script type="module" src="village3d.js?v=20261212-36"></script>
 </body>
 </html>
