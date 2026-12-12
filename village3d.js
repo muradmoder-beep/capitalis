@@ -58,10 +58,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     }
     const texture=new THREE.CanvasTexture(badgeCanvas);
     texture.colorSpace=THREE.SRGBColorSpace;
-    const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.84,depthTest:false,depthWrite:false});
+    const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.88,depthTest:true,depthWrite:false});
     const sprite=new THREE.Sprite(material);
     sprite.scale.set(1.02,.28,1);
-    sprite.renderOrder=12;
+    sprite.renderOrder=4;
     sprite.userData.ownedLevelBadge=true;
     return sprite;
   }
@@ -216,7 +216,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const selectionRing=new THREE.Mesh(new THREE.TorusGeometry(Math.max(W,D)*.52,.035,6,40),new THREE.MeshBasicMaterial({color:0xffdf72,transparent:true,opacity:.82,depthWrite:false}));
     selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=.32;selectionRing.visible=false;g.add(selectionRing);g.userData.selectionRing=selectionRing;
     const levelBadge=makeLevelBadge(level);
-    levelBadge.position.set(0,.38,D*.54);
+    levelBadge.position.set(0,Math.max(1.65,D*.72),0);
     levelBadge.visible=view.zoom>=1.35;
     g.add(levelBadge);
     g.userData.levelBadge=levelBadge;
