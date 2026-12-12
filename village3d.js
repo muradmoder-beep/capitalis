@@ -4,9 +4,9 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
   let renderer,scene,camera,world,raf=0,resizeObserver;
-  let view={x:0,z:0,zoom:.86};
+  let view={x:0,z:0,zoom:.94};
   const smoothPan={x:0,z:0};
-  let smoothZoom=.86;
+  let smoothZoom=.94;
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
@@ -37,7 +37,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     world.add(g);return g;
   }
   function makeBuilding(type,w,h){
-    const g=new THREE.Group(),W=Math.max(1,w)*1.24,D=Math.max(1,h)*1.24;
+    const g=new THREE.Group(),W=Math.max(1,w)*1.04,D=Math.max(1,h)*1.04;
     g.add(box(W,.2,D,materials.stone,0,.1,0));
     g.add(box(W*.9,.2,D*.9,materials.stoneDark,0,.28,0));
     const bodyH=type==="wall"?.8:type==="cannon"?.55:1.15;
@@ -89,7 +89,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(type==="barracks"){for(const x of [-.48,.48])g.add(box(.22,.32,.08,materials.glass,x,.95,D*.4));}
       }
     }
-    g.scale.setScalar(w<=1?1:(w<=2?.88:.94));
+    g.scale.setScalar(w<=1?.92:(w<=2?.88:.90));
     return g;
   }
   function init(){
@@ -106,7 +106,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
       sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(58,50),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(64,58),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Exact 24 x 20 placement grid; rendered only in edit mode.
       const gridPoints=[];
@@ -193,7 +193,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function resize(){
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
     renderer.setSize(w,h,false);
-    const frustumH=aspect>1.3?17.5:22,frustumW=frustumH*aspect;
+    const frustumH=aspect>1.3?30.5:34,frustumW=frustumH*aspect;
     camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();
   }
 
