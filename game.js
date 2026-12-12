@@ -16,7 +16,7 @@
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
-  let pendingBuild=null;
+  let pendingBuild=null, buildMode=false;
   let toastTimeout = null;
   const MAP_WIDTH=24, MAP_HEIGHT=20;
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
@@ -186,7 +186,7 @@
   }
   function setEditMode(active,commit=true){
     const entering=!!active;
-    if(entering&&!editMode){editSnapshot=editorSnapshot();editUndo=[];selectedBuildingIds.clear();multiSelectMode=false;}
+    if(entering&&!editMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");editSnapshot=editorSnapshot();editUndo=[];selectedBuildingIds.clear();multiSelectMode=false;}
     if(!entering&&editMode&&commit){save();editSnapshot=null;editUndo=[];}
     editMode=entering;
     document.body.classList.toggle("edit-mode",editMode);
@@ -201,6 +201,7 @@
     }else{
       pendingBuild=null;selectedBuildingIds.clear();multiSelectMode=false;
       buildingPanel?.style.removeProperty("display");
+      buildMode=false;
       document.body.classList.remove("shop-open");
       $("editorToolbar")?.classList.remove("visible","multi-active");
     }
@@ -290,7 +291,7 @@
       pressToMove=press;
       clearTimeout(moveLongPressTimer);
       moveLongPressTimer=setTimeout(()=>{
-        if(pressToMove!==press)return;
+        if(pressToMove!==press||buildMode)return;
         pressToMove=null;
         setEditMode(true);
         renderVillage();
@@ -328,11 +329,11 @@
       if(!occupied.has(x+","+y)){
         cell.setAttribute("aria-label","Свободная клетка "+(x+1)+", "+(y+1));
         cell.addEventListener("click",()=>{
+          if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
           if(!editMode){
             if(hasBuildingSelection){hasBuildingSelection=false;renderVillage();}
             return;
           }
-          if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
           const moving=state.buildings.find(v=>String(v.id)===String(state.selected));
           if(!moving){toast("Сначала выбери здание");return;}
           const [w,h]=footprint(moving);
@@ -459,7 +460,7 @@
     state.buildings.push(b);state.selected=b.id;
     const remaining=state[item.currency];
     const nextCount=count+1;
-    pendingBuild=editMode&&remaining>=item.cost&&nextCount<(item.limit||100)?item:null;
+    pendingBuild=(editMode||buildMode)&&remaining>=item.cost&&nextCount<(item.limit||100)?item:null;
     if(!editMode)save();
     renderAll();toast(item.name+" построена!"+(pendingBuild?" Выбери место для следующей.":""));
   }
@@ -498,8 +499,12 @@
     if(action==="battle"){showScreen("battleScreen");loadBattleOverview();}
     else if(action==="army")showScreen("armyScreen");
     else if(action==="tasks")showScreen("tasksScreen");
-    else if(action==="shop"){showScreen("villageScreen");if(document.body.classList.contains("shop-open")){setEditMode(false);}else{setEditMode(true);document.body.classList.add("shop-open");toast("Выбери постройку и затем место на карте");}}
-    else if(action==="edit"){showScreen("villageScreen");setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
+    else if(action==="shop"){
+      showScreen("villageScreen");
+      if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");renderBuildList();toast("Строительство закрыто");}
+      else{if(editMode)setEditMode(false);buildMode=true;pendingBuild=null;document.body.classList.add("shop-open");renderBuildList();toast("Выбери постройку, затем свободное место на карте");}
+    }
+    else if(action==="edit"){showScreen("villageScreen");if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");}setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
   document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(action==="mail")toast("Почта деревни: новых писем пока нет.");else if(action==="alerts")toast("Уведомления: новых событий пока нет.");else if(action==="settings")toast("Настройки игры скоро появятся здесь.");}));
   $("trainButton").addEventListener("click",train);
