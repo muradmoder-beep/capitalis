@@ -385,6 +385,7 @@
       btn.querySelector(".building-art").innerHTML=b.type==="wall"?wallArtwork(b):buildingArtwork(b.type);
       btn.querySelector(".building-label").textContent=b.name;
       btn.dataset.buildingLevel=String(b.level);
+      if(b.type==="barracks"){const active=state.queue.map(unit=>unit.type||"fighter");btn.dataset.trainingTypes=active.join(",");btn.dataset.trainingCount=String(active.length);}
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
@@ -580,12 +581,12 @@
   });
   document.querySelectorAll("[data-train-unit]").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
   function tick() {
-    const now=Date.now();let changed=false;
-    state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;const type=unit.type||"fighter";state.troopRoster[type]=(state.troopRoster[type]||0)+1;changed=true;return false;}return true;});
+    const now=Date.now();let changed=false,trainingChanged=false;
+    state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;const type=unit.type||"fighter";state.troopRoster[type]=(state.troopRoster[type]||0)+1;changed=true;trainingChanged=true;return false;}return true;});
     state.buildings.forEach(b=>{if(b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)<=now){b.level++;b.upgradeFinishesAt=null;state.tasks.build=true;state.level=Math.max(state.level,Math.floor((state.buildings.reduce((a,v)=>a+v.level,0)-5)/3)+1);const node=document.querySelector('[data-building-id="'+String(b.id)+'"]');if(node){node.classList.remove("upgrade-complete");void node.offsetWidth;node.classList.add("upgrade-complete");}changed=true;toast(b.name+" улучшена!");}});
     const last=Number(state.lastTick||now), elapsed=Math.min(3600,(now-last)/1000);
     if(elapsed>0){state.buildings.forEach(b=>{if(b.type==="goldmine")state.gold+=elapsed*0.5*b.level;if(b.type==="elixir")state.elixir+=elapsed*0.5*b.level;});state.lastTick=now;changed=true;}
-    if(changed){save();renderResources();renderQueue();renderSelected();}
+    if(changed){save();renderResources();renderQueue();renderSelected();if(trainingChanged)renderVillage();}
     else {renderQueue();renderSelected();}
   }
   function showScreen(id) {
