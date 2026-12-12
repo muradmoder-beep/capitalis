@@ -290,6 +290,7 @@
       if(!editMode)save();
       renderAll();toast(drag.members.length>1?"Группа зданий перемещена":drag.building.name+" перемещено!");
     }else{
+      drag.members.forEach(member=>window.CRASHBASH_VILLAGE?.previewBuildingPosition(member.id,Number(member.x),Number(member.y)));
       renderVillage();
       if(!cancelled&&drag.moved)toast("Красная зона занята — выбери зелёное место");
     }
@@ -378,7 +379,7 @@
             btn.classList.toggle("group-selected",selectedBuildingIds.has(key));
             updateEditorToolbar();return;
           }
-          selectedBuildingIds.clear();selectedBuildingIds.add(String(b.id));
+          selectedBuildingIds.clear();selectedBuildingIds.add(String(b.id));state.selected=b.id;
           renderVillage();return;
         }
         state.selected=b.id;hasBuildingSelection=true;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
