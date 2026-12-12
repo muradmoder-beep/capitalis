@@ -90,6 +90,25 @@
     if(changed)save();
     return changed;
   }
+  function wallConnections(building){
+    const x=Number(building.x),y=Number(building.y);
+    return {
+      north:state.buildings.some(v=>v.type==="wall"&&Number(v.x)===x&&Number(v.y)===y-1),
+      east:state.buildings.some(v=>v.type==="wall"&&Number(v.x)===x+1&&Number(v.y)===y),
+      south:state.buildings.some(v=>v.type==="wall"&&Number(v.x)===x&&Number(v.y)===y+1),
+      west:state.buildings.some(v=>v.type==="wall"&&Number(v.x)===x-1&&Number(v.y)===y)
+    };
+  }
+  function wallArtwork(building){
+    const n=wallConnections(building);
+    const arm=(show,path)=>show?'<path d="'+path+'" fill="#aaa58f" stroke="#514d42" stroke-width="3"/><path d="'+path+'" fill="none" stroke="#e5dfc8" stroke-width="2" opacity=".8"/>':'';
+    return '<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="82" rx="38" ry="7" fill="#152516" opacity=".3"/>'+
+      arm(n.north,'M47 48 60 41 73 48 60 55Z')+
+      arm(n.east,'M60 55 73 48 88 56 75 64Z')+
+      arm(n.south,'M47 62 60 69 73 62 60 55Z')+
+      arm(n.west,'M32 56 47 48 60 55 45 63Z')+
+      '<path d="M43 49 60 40 77 49 60 59Z" fill="#d6d1bc" stroke="#514d42" stroke-width="3"/><path d="M43 49v14l17 10V59Z" fill="#999582" stroke="#514d42" stroke-width="3"/><path d="M60 59v14l17-10V49Z" fill="#666557" stroke="#514d42" stroke-width="3"/><path d="m49 49 11-6 11 6-11 6Z" fill="#eee8d5"/><path d="M51 56v5m8-1v6m8-11v5" stroke="#f4edda" stroke-width="2"/></svg>';
+  }
   function buildingArtwork(type){
     const colors={
       townhall:["#d9b36f","#b77b45","#8e4d32","#b84635"],
@@ -105,7 +124,7 @@
     const c=colors[type]||colors.barracks;
     const ground='<ellipse cx="60" cy="91" rx="49" ry="7" fill="#152516" opacity=".35"/><path d="M8 68 60 40 112 68 60 96Z" fill="#5a7540" stroke="#30472d" stroke-width="2"/><path d="M8 68 60 96v-8L8 60Z" fill="#3c5934"/><path d="M60 96 112 68v-8L60 88Z" fill="#29462e"/><path d="M13 65 60 43 107 65 60 89Z" fill="#8da95b"/>';
     const plinth='<path d="M17 63 60 41 103 63 60 85Z" fill="#d0b77e" stroke="#594d38" stroke-width="3"/><path d="M17 63v9l43 23v-10Z" fill="#8c7957" stroke="#594d38" stroke-width="2"/><path d="M60 85v10l43-23v-9Z" fill="#6d6048" stroke="#594d38" stroke-width="2"/>';
-    if(type==="wall") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+'<path d="M22 43 60 24 98 43 60 63Z" fill="'+c[0]+'" stroke="#514d42" stroke-width="3"/><path d="M22 43v24l38 20V63Z" fill="'+c[1]+'" stroke="#514d42" stroke-width="3"/><path d="M60 63v24l38-20V43Z" fill="'+c[2]+'" stroke="#514d42" stroke-width="3"/><path d="M30 43 60 28 90 43 60 59Z" fill="#e6dfc7"/><path d="M34 50v14m15-6v15m22-15v15m15-23v14" stroke="#eee5cd" stroke-width="3"/></svg>';
+    if(type==="wall") return wallArtwork({x:0,y:0});
     if(type==="cannon") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+'<path d="M35 57 60 44 85 57 60 71Z" fill="#69777b" stroke="#303b40" stroke-width="3"/><path d="M39 54 62 42 86 53 63 66Z" fill="#aeb9b8"/><path d="M53 49 69 40 96 23 105 33 77 57Z" fill="#536168" stroke="#27343a" stroke-width="4"/><path d="M91 24 103 17 111 27 99 35Z" fill="#202c32"/><path d="M52 48 69 39 76 43 60 53Z" fill="#d6e0d9"/><circle cx="60" cy="62" r="10" fill="#4a585d" stroke="#29373c" stroke-width="3"/><circle cx="60" cy="62" r="4" fill="#aeb8b6"/></svg>';
     const body='<path d="M28 48 60 31 92 48v27L60 92 28 75Z" fill="'+c[1]+'" stroke="#60472f" stroke-width="3"/><path d="M28 48 60 65v27L28 75Z" fill="'+c[2]+'" stroke="#60472f" stroke-width="2"/><path d="M60 65 92 48v27L60 92Z" fill="'+c[1]+'" stroke="#60472f" stroke-width="2"/><path d="M33 48 60 34 87 48 60 62Z" fill="'+c[0]+'"/>';
     const roof='<path d="M20 43 60 12 100 43 60 64Z" fill="'+c[3]+'" stroke="#623a2b" stroke-width="3"/><path d="M20 43 60 64v-8L20 35Z" fill="#733d30"/><path d="M60 64 100 43v-8L60 56Z" fill="#572e2b"/><path d="M60 12 100 43 60 56Z" fill="'+c[3]+'" opacity=".65"/><path d="M28 41 60 18 92 41" fill="none" stroke="#f4d49a" stroke-width="2" opacity=".7"/>';
@@ -329,7 +348,7 @@
       btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
       btn.dataset.buildingType=b.type;btn.dataset.gridX=String(Number(b.x));btn.dataset.gridY=String(Number(b.y));btn.dataset.gridW=String(w);btn.dataset.gridH=String(h);btn.dataset.buildingId=String(b.id);
       btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
-      btn.querySelector(".building-art").innerHTML=buildingArtwork(b.type);
+      btn.querySelector(".building-art").innerHTML=b.type==="wall"?wallArtwork(b):buildingArtwork(b.type);
       btn.querySelector(".building-label").textContent=b.name;
       btn.querySelector(".lvl").textContent="УР. "+b.level;
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
@@ -382,7 +401,7 @@
       cannon:["Тип: оборонительное сооружение.","Защищает деревню от нападений."],
       goldstorage:["Ресурс: золото.","Защищает накопленное золото."],
       elixirstorage:["Ресурс: эликсир.","Защищает накопленный эликсир."],
-      wall:["Тип: оборонительное препятствие.","Замедляет войска противника."],
+      wall:["Сегмент стены · уровень "+b.level+".","Соседние сегменты автоматически соединяются в непрерывную линию. Выбери «Стена» в строительстве и размещай следующие клетки подряд."],
       archertower:["Тип: оборонительная башня.","Защищает территорию деревни."],
       mortar:["Тип: оборонительное сооружение.","Наносит урон по области."],
       armycamp:["Вместимость: "+(20*b.level)+" бойцов.","Здесь размещается обученная армия."]
@@ -423,7 +442,7 @@
       const btn=document.createElement("button");btn.className="build-card"+(pendingBuild?.type===item.type?" selected-build":"");btn.disabled=locked||capped;
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
-      btn.querySelector("small").textContent=locked?"Откроется на Ратуше "+item.th+" уровня":capped?"Лимит построек достигнут":(count?"Есть: "+count+" · ":"")+"Размер: "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" · Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
+      btn.querySelector("small").textContent=locked?"Откроется на Ратуше "+item.th+" уровня":capped?"Лимит построек достигнут":(count?"Есть: "+count+" · ":"")+(item.type==="wall"?"Ставь сегменты подряд · ":"")+"Размер: "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" · Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
       btn.addEventListener("click",()=>{if(locked||capped)return;if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;if(editMode)ensureEditorToolbar();renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
     });
   }
