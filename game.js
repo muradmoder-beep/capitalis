@@ -294,6 +294,37 @@
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if(tgApp){try{tgApp.ready();tgApp.expand();if(typeof tgApp.disableVerticalSwipes==="function")tgApp.disableVerticalSwipes();tgApp.setHeaderColor("#17251d");tgApp.setBackgroundColor("#111a16");}catch(e){console.warn("CRASH BASH Telegram init:",e);}}
+  const landscapeGateButton = $("requestLandscapeButton");
+  const orientationHint = $("orientationHint");
+  async function requestLandscapeBeforePlay(){
+    let requested=false;
+    try{
+      if(tgApp&&typeof tgApp.requestFullscreen==="function"&&typeof tgApp.isVersionAtLeast==="function"&&tgApp.isVersionAtLeast("8.0")){
+        tgApp.requestFullscreen();requested=true;
+      }
+    }catch(e){console.warn("CRASH BASH launch fullscreen:",e);}
+    try{
+      if(screen.orientation&&typeof screen.orientation.lock==="function"){
+        await screen.orientation.lock("landscape");requested=true;
+      }
+    }catch(e){console.warn("CRASH BASH launch orientation lock:",e);}
+    if(window.matchMedia&&window.matchMedia("(orientation: landscape)").matches){
+      try{if(tgApp&&typeof tgApp.lockOrientation==="function")tgApp.lockOrientation();}catch(e){console.warn("CRASH BASH Telegram lock orientation:",e);}
+    }else if(orientationHint){
+      orientationHint.textContent=requested
+        ?"Поверни телефон горизонтально. Игра откроется автоматически."
+        :"Поверни iPhone вручную горизонтально. Игра откроется автоматически.";
+    }
+  }
+  landscapeGateButton?.addEventListener("click",requestLandscapeBeforePlay);
+  const updateOrientationGate=()=>{
+    const landscape=window.matchMedia&&window.matchMedia("(orientation: landscape)").matches;
+    if(landscape&&tgApp&&typeof tgApp.lockOrientation==="function"){
+      try{tgApp.lockOrientation();}catch(e){console.warn("CRASH BASH lock after rotation:",e);}
+    }
+  };
+  window.addEventListener("orientationchange",updateOrientationGate);
+  window.addEventListener("resize",updateOrientationGate);
   const fullscreenButton = $("fullscreenButton");
   async function enterGameFullscreen(){
     let fullscreenOk=false,orientationOk=false;
