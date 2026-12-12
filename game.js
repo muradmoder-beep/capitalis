@@ -58,7 +58,7 @@
     $("builders").textContent=Math.max(0,1-busyBuilders)+"/1"; $("trophies").textContent=state.trophies;
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
-  const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
+  const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1],archertower:[2,2],mortar:[2,2],armycamp:[3,3]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
   function fitsBuilding(x,y,w,h,ignoreId=null){
     if(x<0||y<0||x+w>MAP_WIDTH||y+h>MAP_HEIGHT)return false;
