@@ -355,13 +355,10 @@
       btn.type="button";btn.className="building"+(hasBuildingSelection&&String(b.id)===String(state.selected)?" selected":"")+(selectedBuildingIds.has(String(b.id))?" group-selected":"");
       btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
       btn.dataset.buildingType=b.type;btn.dataset.gridX=String(Number(b.x));btn.dataset.gridY=String(Number(b.y));btn.dataset.gridW=String(w);btn.dataset.gridH=String(h);btn.dataset.buildingId=String(b.id);
-      btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
+      btn.innerHTML='<span class="building-art"></span><span class="building-label"></span>';
       btn.querySelector(".building-art").innerHTML=b.type==="wall"?wallArtwork(b):buildingArtwork(b.type);
       btn.querySelector(".building-label").textContent=b.name;
-      const levelMarker=btn.querySelector(".lvl");
-      levelMarker.textContent="УР. "+b.level;
-      levelMarker.setAttribute("aria-hidden","true");
-      Object.assign(levelMarker.style,{position:"absolute",left:"50%",right:"auto",top:"auto",bottom:"2px",transform:"translateX(-50%)",pointerEvents:"none",zIndex:"6",whiteSpace:"nowrap"});
+      btn.dataset.buildingLevel=String(b.level);
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
