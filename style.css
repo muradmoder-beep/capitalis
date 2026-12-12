@@ -87,7 +87,7 @@ body{padding:0}
   .resources{position:absolute;top:44px;left:0;right:0;z-index:8;display:flex;justify-content:center;gap:8px;padding:5px 12px;pointer-events:none}
   .resource{width:min(190px,22vw);padding:4px 8px;pointer-events:auto}
   .resource>span{font-size:18px}.resource small{font-size:7px}.resource b{font-size:11px}
-  main{height:calc(100dvh - 100px);padding:0 10px;overflow:hidden}
+  main{height:calc(100dvh - 140px);padding:40px 10px 0;overflow:hidden}
   .screen.active{height:100%;overflow:hidden}
   #villageScreen{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:35px minmax(0,1fr) auto auto;column-gap:10px;row-gap:5px}
   .village-heading{grid-column:1/-1;padding:2px 4px;align-items:center}
