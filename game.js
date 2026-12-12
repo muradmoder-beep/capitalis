@@ -156,7 +156,7 @@
       historyEl.className="";
       data.history.forEach(item=>{
         const row=document.createElement("div");row.className="queue-unit";
-        const isAttack=Number(item.attacker_telegram_id)===Number(state.telegramPlayer?.id||0);
+        const isAttack=!!item.is_attacker;
         const result=item.result||{};
         const title=document.createElement("span");
         title.textContent=(isAttack?"⚔️ Атака: ":"🛡 Оборона: ")+(isAttack?(item.defender_name||"соперник"):(item.attacker_name||"соперник"));
