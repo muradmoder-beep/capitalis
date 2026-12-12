@@ -20,6 +20,7 @@
   let toastTimeout = null;
   const MAP_WIDTH=24, MAP_HEIGHT=20;
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
+  let hasBuildingSelection=false;
 
   const catalog = [
     {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото",th:1,limit:3},
@@ -180,7 +181,7 @@
     }
     state.buildings.forEach(b=>{
       const [w,h]=footprint(b),btn=document.createElement("button");
-      btn.type="button";btn.className="building"+(String(b.id)===String(state.selected)?" selected":"");
+      btn.type="button";btn.className="building"+(hasBuildingSelection&&String(b.id)===String(state.selected)?" selected":"");
       btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
       btn.dataset.buildingType=b.type;btn.dataset.gridX=String(Number(b.x));btn.dataset.gridY=String(Number(b.y));btn.dataset.gridW=String(w);btn.dataset.gridH=String(h);btn.dataset.buildingId=String(b.id);
       btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
@@ -191,14 +192,17 @@
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
         if(suppressBuildingClick)return;
-        state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
+        state.selected=b.id;hasBuildingSelection=true;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
       });
       grid.appendChild(btn);
     });
     renderSelected();
   }
   function renderSelected() {
-    const b=state.buildings.find(v=>v.id===state.selected)||state.buildings[0]; if(!b)return;
+    const panel=$("selectedPanel");
+    if(!hasBuildingSelection){panel?.classList.remove("is-visible");return;}
+    const b=state.buildings.find(v=>String(v.id)===String(state.selected)); if(!b)return;
+    panel?.classList.add("is-visible");
     $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
     $("selectedLevel").textContent="Уровень "+b.level+" · "+b.desc;
     const [buildingW,buildingH]=footprint(b);
