@@ -676,3 +676,18 @@ body{padding:0}
     max-height:22vh!important;
   }
 }
+
+
+/* Clash-style placement feedback and long-press village editor. */
+.village-grid .building{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.village-grid .building.dragging{z-index:31!important;opacity:.72!important;filter:drop-shadow(0 5px 12px #000b)}
+.village-grid .building.dragging-valid{filter:drop-shadow(0 0 9px #35ef72)!important}
+.village-grid .building.dragging-invalid{filter:drop-shadow(0 0 10px #ff3d38)!important}
+.village-grid .placement-preview{z-index:30;pointer-events:none;border:3px solid #35f078;border-radius:10px;background:rgba(38,235,105,.24);box-shadow:inset 0 0 0 1px #eaffef,0 0 15px #35f078aa}
+.village-grid .placement-preview.invalid{border-color:#ff3939;background:rgba(255,43,43,.30);box-shadow:inset 0 0 0 1px #ffe4e4,0 0 15px #ff3939bb}
+body.edit-mode .village-grid .plot{visibility:visible!important;pointer-events:none!important;border:1px solid rgba(226,245,199,.16)!important;background:rgba(240,255,220,.035)!important}
+body.edit-mode .village-grid{outline:1px solid rgba(224,243,191,.18)}
+body.edit-mode .village-bottom-actions [data-quick="edit"]{background:linear-gradient(180deg,#8cbd5b,#477a37)!important;border-color:#e4f6bd!important}
+@media (orientation:landscape){
+ body.edit-mode .village-grid .plot{visibility:visible!important}
+}
