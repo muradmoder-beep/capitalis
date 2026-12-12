@@ -87,7 +87,7 @@
 
       <section id="armyScreen" class="screen">
         <div class="page-heading"><span class="eyebrow">ВОЕННОЕ ДЕЛО</span><h1>Армия</h1><p>Обучай войска в казарме и готовься к нападению.</p></div>
-        <div class="army-card"><div class="big-icon">🪖</div><div><b>Боец</b><small>Простой воин ближнего боя</small><small>Стоимость: 50 эликсира · Время: 10 сек.</small></div><button id="trainButton" class="action-button">ОБУЧИТЬ</button></div>
+        <div class="troop-options"><button class="troop-option" id="trainButton" data-train-unit="fighter"><span>🪖</span><b>Боец</b><small>50 эликсира · 10 сек. · 1 место</small></button><button class="troop-option" data-train-unit="archer"><span>🏹</span><b>Лучница</b><small>80 эликсира · 15 сек. · 1 место</small></button><button class="troop-option" data-train-unit="giant"><span>🗿</span><b>Гигант</b><small>250 эликсира · 30 сек. · 5 мест</small></button></div><div class="army-roster" id="troopRoster">🪖 0 · 🏹 0 · 🗿 0</div>
         <div class="queue-card"><div class="section-title"><h2>Очередь обучения</h2><span id="armyCount">0 войск</span></div><div id="trainingQueue" class="queue-empty">Пока никого нет в очереди.</div></div>
         <div class="army-total">В лагере: <b id="campCount">0 / 20</b></div>
       </section>
