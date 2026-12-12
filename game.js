@@ -133,9 +133,36 @@
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
-  let currentBattleId = null;
-  $("startBattle").disabled = true;
-  $("startBattle").textContent = "БОЙ СКОРО";
+  let currentBattleId = null, currentBattleState = null, currentBattleUnits = 0, battleActionBusy = false;
+  const battlePost = async (payload) => {
+    const res = await fetch(BATTLE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,initData:telegramInitData})});
+    const data = await res.json().catch(()=>({}));
+    if(!res.ok || !data.ok) throw new Error(data.error || "Ошибка боевого сервера");
+    return data;
+  };
+  const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена"};
+  const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱"};
+  function renderBattleBoard(){
+    const board=$("battleBoard");board.innerHTML="";
+    (currentBattleState?.buildings||[]).forEach(b=>{
+      const btn=document.createElement("button");btn.className="battle-building"+(Number(b.hp)<=0?" destroyed":"");
+      const title=document.createElement("b");title.textContent=(buildingIcons[b.type]||"🏚️")+" "+(buildingNames[b.type]||"Постройка");
+      const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"Прочность: "+b.hp+" / "+b.max_hp;
+      btn.append(title,hp);btn.disabled=Number(b.hp)<=0||battleActionBusy||currentBattleUnits<=Number(currentBattleState.deployed||0);
+      btn.addEventListener("click",()=>attackBuilding(b.id));board.appendChild(btn);
+    });
+    const used=Number(currentBattleState?.deployed||0),left=Math.max(0,currentBattleUnits-used);
+    $("battleStats").textContent="Бойцы: "+left+" осталось · "+used+" отправлено";
+    $("startBattle").classList.add("hidden");$("finishBattle").classList.remove("hidden");
+    $("finishBattle").disabled=used===0||battleActionBusy;
+  }
+  async function attackBuilding(buildingId){
+    if(battleActionBusy)return;
+    battleActionBusy=true;renderBattleBoard();
+    try{const data=await battlePost({action:"attack_building",battle_id:currentBattleId,building_id:buildingId});currentBattleState=data.battle_state;renderBattleBoard();toast("Боец атаковал постройку!");}
+    catch(e){toast(e.message||"Не удалось отправить бойца");}
+    finally{battleActionBusy=false;renderBattleBoard();}
+  }
   $("findBattle").addEventListener("click", async () => {
     if (battleSearchBusy) return;
     if (!telegramAuthReady || !telegramInitData) { toast("Сначала подключи аккаунт Telegram"); return; }
@@ -159,13 +186,11 @@
         toast("Пока нет доступных соперников. Попробуй позже.");
         return;
       }
-      currentBattleId = data.battle.id;
+      currentBattleId=data.battle.id;currentBattleState=null;currentBattleUnits=state.trained;
       $("battlePrep").classList.remove("hidden");
-      $("battlePrep").querySelector("p").textContent =
-        "Найден соперник: " + (data.opponent.first_name || "Игрок") +
-        " · 🏆 " + data.opponent.trophies +
-        " · Ратуша " + data.opponent.town_hall_level +
-        ". Переход к атаке будет доступен после подключения боевой системы.";
+      $("battleOpponentInfo").textContent="Найден соперник: "+(data.opponent.first_name||"Игрок")+" · 🏆 "+data.opponent.trophies+" · Ратуша "+data.opponent.town_hall_level+". Нажми «НАЧАТЬ БОЙ», затем выбирай постройки для атаки.";
+      $("battleBoard").innerHTML="";$("battleStats").textContent="Доступно бойцов: "+currentBattleUnits;
+      $("battleResult").textContent="";$("startBattle").classList.remove("hidden");$("startBattle").disabled=false;$("finishBattle").classList.add("hidden");
       toast("Противник найден!");
     } catch (error) {
       console.error("CRASH BASH matchmaking:", error);
@@ -176,9 +201,25 @@
       $("findBattle").textContent = "НАЙТИ ПРОТИВНИКА";
     }
   });
-  $("startBattle").addEventListener("click", () => {
-    if (currentBattleId) toast("Серверный расчёт сражения ещё подключается. Награды пока не начисляются.");
-    else toast("Сначала найди противника");
+  $("startBattle").addEventListener("click",async()=>{
+    if(!currentBattleId||battleActionBusy)return;
+    battleActionBusy=true;$("startBattle").disabled=true;
+    try{const data=await battlePost({action:"start_battle",battle_id:currentBattleId});currentBattleState=data.battle_state;renderBattleBoard();toast("Бой начался!");}
+    catch(e){toast(e.message||"Не удалось начать бой");$("startBattle").disabled=false;}
+    finally{battleActionBusy=false;renderBattleBoard();}
+  });
+  $("finishBattle").addEventListener("click",async()=>{
+    if(!currentBattleId||battleActionBusy)return;
+    battleActionBusy=true;$("finishBattle").disabled=true;
+    try{
+      const data=await battlePost({action:"finish_battle",battle_id:currentBattleId}),result=data.result;
+      state.gold+=Number(result.loot_gold||0);state.elixir+=Number(result.loot_elixir||0);state.trophies+=Number(result.trophies||0);
+      state.trained=Math.max(0,state.trained-Number(result.troops_used||0));saveLocal();renderAll();
+      $("battleBoard").innerHTML="";$("battleStats").textContent="Разрушено построек: "+result.destroyed+" / "+result.total+" ("+result.percent+"%)";
+      $("battleResult").textContent="Итог: "+result.stars+" ⭐ · +"+result.loot_gold+" золота · +"+result.loot_elixir+" эликсира · +"+result.trophies+" трофеев.";
+      $("finishBattle").classList.add("hidden");currentBattleId=null;currentBattleState=null;toast("Бой завершён!");
+    }catch(e){toast(e.message||"Не удалось завершить бой");$("finishBattle").disabled=false;}
+    finally{battleActionBusy=false;}
   });
   document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>toast("Кристаллы и покупки подключим на следующем этапе.")));
   function renderTasks(){
