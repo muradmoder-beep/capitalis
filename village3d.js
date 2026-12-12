@@ -382,7 +382,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
 
   function applyView(){
-    if(camera)camera.updateProjectionMatrix();
+    if(!camera)return;
+    camera.zoom=smoothZoom;camera.updateProjectionMatrix();
+    camera.position.set(smoothPan.x,24,smoothPan.z+13);
+    camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld(true);
   }
   function zoomAt(next){
     view.zoom=Math.max(.82,Math.min(2.6,next));
@@ -405,14 +408,15 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const stopInertia=()=>{if(inertiaFrame)cancelAnimationFrame(inertiaFrame);inertiaFrame=0;velocityX=0;velocityZ=0;};
     const runInertia=()=>{
       if(Math.hypot(velocityX,velocityZ)<.008){inertiaFrame=0;return;}
-      view.x+=velocityX;view.z+=velocityZ;clampView();applyView();
+      view.x+=velocityX;view.z+=velocityZ;clampView();
+      smoothPan.x=view.x;smoothPan.z=view.z;applyView();
       velocityX*=.90;velocityZ*=.90;
       inertiaFrame=requestAnimationFrame(runInertia);
     };
     const panBy=(fromX,fromY,toX,toY)=>{
       const from=screenToGround(fromX,fromY),to=screenToGround(toX,toY);
       if(from&&to){view.x+=from.x-to.x;view.z+=from.z-to.z;}
-      clampView();applyView();
+      clampView();smoothPan.x=view.x;smoothPan.z=view.z;applyView();
     };
     frame.addEventListener("pointerdown",e=>{
       if(ignored(e.target))return;
@@ -450,7 +454,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(anchor&&under){view.x+=anchor.x-under.x;view.z+=anchor.z-under.z;}
         document.body.classList.toggle("map-zoomed",view.zoom>=1.35);
         pinchStart.distance=d;pinchStart.zoom=view.zoom;pinchStart.midX=midX;pinchStart.midY=midY;
-        clampView();applyView();suppressNextClick=true;e.preventDefault();return;
+        clampView();smoothPan.x=view.x;smoothPan.z=view.z;applyView();suppressNextClick=true;e.preventDefault();return;
       }
       if(panStart&&pointers.size===1){
         const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;
