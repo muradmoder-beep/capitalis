@@ -116,14 +116,18 @@
     document.body.classList.toggle("edit-mode",editMode);
     const button=document.querySelector('[data-quick="edit"]');
     if(button){button.querySelector("b").textContent=editMode?"ГОТОВО":"РАССТАНОВКА";button.setAttribute("aria-label",editMode?"Завершить расстановку":"Редактировать деревню");}
+    const buildingPanel=$("selectedPanel");
     if(editMode){
       hasBuildingSelection=false;
       pendingBuild=null;
-      renderSelected();
+      buildingPanel?.classList.remove("is-visible");
+      buildingPanel?.style.setProperty("display","none","important");
     }else{
       pendingBuild=null;
+      buildingPanel?.style.removeProperty("display");
       document.body.classList.remove("shop-open");
     }
+    renderSelected();
     renderBuildList();
   }
   function attachBuildingDrag(btn,b,grid){
@@ -218,7 +222,13 @@
   });
   function renderSelected() {
     const panel=$("selectedPanel");
-    if(!hasBuildingSelection||editMode){panel?.classList.remove("is-visible");return;}
+    if(!hasBuildingSelection||editMode){
+      panel?.classList.remove("is-visible");
+      if(editMode)panel?.style.setProperty("display","none","important");
+      else panel?.style.removeProperty("display");
+      return;
+    }
+    panel?.style.removeProperty("display");
     const b=state.buildings.find(v=>String(v.id)===String(state.selected)); if(!b)return;
     panel?.classList.add("is-visible");
     $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
