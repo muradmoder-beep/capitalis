@@ -116,7 +116,14 @@
     document.body.classList.toggle("edit-mode",editMode);
     const button=document.querySelector('[data-quick="edit"]');
     if(button){button.querySelector("b").textContent=editMode?"ГОТОВО":"РАССТАНОВКА";button.setAttribute("aria-label",editMode?"Завершить расстановку":"Редактировать деревню");}
-    if(!editMode){pendingBuild=null;document.body.classList.remove("shop-open");}
+    if(editMode){
+      hasBuildingSelection=false;
+      pendingBuild=null;
+      renderSelected();
+    }else{
+      pendingBuild=null;
+      document.body.classList.remove("shop-open");
+    }
     renderBuildList();
   }
   function attachBuildingDrag(btn,b,grid){
@@ -146,7 +153,7 @@
         suppressBuildingClick=true;
         const [w,h]=footprint(b);
         if(fitsBuilding(drag.x,drag.y,w,h,b.id)){
-          b.x=drag.x;b.y=drag.y;state.selected=b.id;save();renderAll();toast(b.name+" перемещено!");
+          b.x=drag.x;b.y=drag.y;hasBuildingSelection=false;save();renderAll();toast(b.name+" перемещено!");
         }else{renderVillage();toast("Здесь недостаточно места");}
         setTimeout(()=>{suppressBuildingClick=false;},80);
       }
@@ -194,7 +201,7 @@
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
-        if(suppressBuildingClick)return;
+        if(suppressBuildingClick||editMode)return;
         state.selected=b.id;hasBuildingSelection=true;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
       });
       grid.appendChild(btn);
@@ -211,7 +218,7 @@
   });
   function renderSelected() {
     const panel=$("selectedPanel");
-    if(!hasBuildingSelection){panel?.classList.remove("is-visible");return;}
+    if(!hasBuildingSelection||editMode){panel?.classList.remove("is-visible");return;}
     const b=state.buildings.find(v=>String(v.id)===String(state.selected)); if(!b)return;
     panel?.classList.add("is-visible");
     $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
