@@ -138,3 +138,66 @@ body{padding:0}
   .village-grid{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
   .village-frame{height:min(64vh,560px)}
 }
+
+
+/* CRASH BASH — immersive village layout inspired by classic mobile base builders */
+@media (orientation:landscape) and (max-height:700px){
+  html,body{overflow:hidden}
+  #app{padding-top:0!important;padding-bottom:58px!important}
+  .topbar{position:absolute;z-index:12;top:0;left:0;right:0;height:48px;padding:5px 18px 5px 16px;background:linear-gradient(180deg,#101a14ed,#101a1490);border:0}
+  .brand-mark{width:35px;height:35px;border-radius:50%;box-shadow:0 2px 0 #74491f,0 0 0 2px #f4d57b}
+  .brand b{font-size:15px;letter-spacing:1.6px}
+  .level-pill{padding:5px 12px;border-radius:20px;background:#24372a}
+  .fullscreen-button{padding:7px 12px;border-radius:18px}
+  .resources{position:absolute;z-index:11;top:8px;left:auto;right:205px;width:min(520px,46vw);display:flex;justify-content:flex-end;gap:7px;padding:0}
+  .resource{width:33.333%;min-width:0;height:40px;padding:4px 8px;border-radius:12px;background:#18271dcc;border-color:#78916a88;box-shadow:0 2px 7px #0004}
+  .resource>span{font-size:19px}
+  .resource small{font-size:7px;letter-spacing:1px}
+  .resource b{font-size:12px}
+  .resource button{width:23px;height:23px;border-radius:50%}
+  main{height:calc(100dvh - 54px);padding:48px 12px 0;overflow:hidden}
+  #villageScreen{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:26px minmax(0,1fr) 0 75px;gap:4px;position:relative}
+  .village-heading{grid-column:1;grid-row:1;padding:0 8px;z-index:3;pointer-events:none}
+  .village-heading h1{font-size:14px;text-shadow:0 2px 4px #172819}
+  .village-heading .eyebrow{font-size:7px;letter-spacing:2px}
+  .builder-count{padding:3px 9px;border-radius:16px;background:#1c2d20dd}
+  .village-frame{grid-column:1;grid-row:2/4;width:100%;height:100%;min-height:0;border:0;border-radius:18px;overflow:hidden;
+    background-color:#668d43;
+    background-image:
+      radial-gradient(ellipse at 12% 18%,#8cae58 0 7%,transparent 7.5%),
+      radial-gradient(ellipse at 86% 76%,#8aaa54 0 10%,transparent 10.5%),
+      radial-gradient(ellipse at 60% 22%,#739c49 0 12%,transparent 12.5%),
+      radial-gradient(ellipse at 28% 82%,#789e4b 0 14%,transparent 14.5%),
+      repeating-linear-gradient(28deg,transparent 0 58px,#ffffff08 59px 61px),
+      linear-gradient(145deg,#719b4b,#3e6837);
+    box-shadow:inset 0 0 0 3px #a9c879, inset 0 0 0 7px #496b3a,0 5px 18px #0006}
+  .village-frame:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.38;
+    background:radial-gradient(ellipse at 50% 50%,transparent 35%,#1d3b20aa 100%),
+    repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#d9edb52c calc(10% - 1px) 10%),
+    repeating-linear-gradient(0deg,transparent 0 calc(12.5% - 1px),#d9edb52c calc(12.5% - 1px) 12.5%)}
+  .village-grid{inset:12px 15px 20px;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:3px;transform:none;z-index:1}
+  .plot{border:1px solid #e6f4c51b;border-radius:7px;background:#d7e9ae09;box-shadow:inset 0 0 7px #18351a12}
+  .plot.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#e2f0bf22;font-size:0}
+  .plot.occupied{background:transparent;border-color:transparent}
+  .building{border-radius:9px;overflow:visible;gap:1px}
+  .building .emoji{font-size:clamp(25px,5.4vh,46px);line-height:1.05;filter:drop-shadow(0 4px 2px #1c301c) drop-shadow(0 0 5px #fff3)}
+  .building .building-label{font-size:clamp(7px,1.35vh,10px);line-height:1.05;max-width:95%;white-space:nowrap;overflow:visible;text-overflow:clip;text-shadow:0 2px 4px #142313,0 0 4px #142313}
+  .building .lvl{top:0;right:0;font-size:7px;border-radius:8px;padding:1px 4px;box-shadow:0 1px 3px #0008}
+  .building.selected:after{inset:-2px;border:2px solid #ffe27b;border-radius:10px;box-shadow:0 0 0 3px #ffe27b35,0 0 16px #ffe27b}
+  .map-label{bottom:4px;font-size:6px;letter-spacing:4px;z-index:2}
+  .selected-panel{grid-column:1;grid-row:3;display:none!important}
+  #villageScreen>.section-title{grid-column:1;grid-row:4;display:flex;align-items:center;margin:0;padding:0 5px;z-index:4}
+  #villageScreen>.section-title h2{font-size:10px;letter-spacing:.8px}
+  #villageScreen>.section-title span{font-size:8px}
+  .build-list{grid-column:1;grid-row:4;display:flex;align-items:stretch;gap:7px;overflow-x:auto;overflow-y:hidden;max-height:none;min-height:0;padding:21px 2px 2px;scrollbar-width:none}
+  .build-list::-webkit-scrollbar{display:none}
+  .build-card{flex:0 0 150px;min-width:150px;display:flex;align-items:center;padding:6px 9px;gap:8px;border-radius:12px;background:linear-gradient(145deg,#2c4030f2,#1c2c22f2);border:1px solid #82966d88;box-shadow:0 3px 8px #0005;text-align:left}
+  .build-card .build-icon{font-size:27px;filter:drop-shadow(0 2px 2px #0008)}
+  .build-card b{font-size:9px;white-space:normal;line-height:1.1}
+  .build-card small{font-size:8px;line-height:1.1}
+  .build-card.selected-build{border:2px solid #f7d46b;background:linear-gradient(145deg,#4b5c35,#283d2b);box-shadow:0 0 12px #f5d47755}
+  .bottom-nav{height:52px;padding:3px 10px calc(3px + env(safe-area-inset-bottom));background:#142219ed;border-top:1px solid #70856488;backdrop-filter:blur(12px)}
+  .nav-item{border-radius:12px}
+  .nav-item.active{background:#40583a}
+  .toast{bottom:59px}
+}
