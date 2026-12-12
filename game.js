@@ -310,6 +310,7 @@
       }
     }catch(e){console.warn("CRASH BASH orientation lock:",e);}
     try{
+      if(window.matchMedia&&window.matchMedia("(orientation: landscape)").matches)orientationOk=true;
       if(tgApp&&typeof tgApp.lockOrientation==="function"&&orientationOk)tgApp.lockOrientation();
     }catch(e){console.warn("CRASH BASH Telegram orientation lock:",e);}
     if(fullscreenButton){
