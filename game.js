@@ -74,17 +74,29 @@
     });
   }
   function buildingArtwork(type){
-    const roofs={townhall:"#b94d35",goldmine:"#a77a42",elixir:"#8c55c6",barracks:"#b98a4e",cannon:"#66717a",goldstorage:"#b58b42",elixirstorage:"#9853bb",wall:"#8d8c78"};
-    const roof=roofs[type]||"#9a8050";
-    if(type==="cannon")return '<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="87" rx="49" ry="9" fill="#17261a" opacity=".35"/><path d="M17 61 60 39 103 61 60 84Z" fill="#8d8c78" stroke="#514e45" stroke-width="4"/><path d="M28 58 60 42 92 58 60 75Z" fill="#bac0b5"/><path d="M49 48 69 37 102 20 110 32 75 55Z" fill="#4a5359" stroke="#252c30" stroke-width="5"/><path d="M95 20 111 13 117 25 103 33Z" fill="#222b30"/><circle cx="60" cy="59" r="13" fill="#515d62" stroke="#303b40" stroke-width="4"/></svg>';
-    if(type==="wall")return '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 43 60 19 106 43 60 68Z" fill="#c0b9a1" stroke="#716d5d" stroke-width="4"/><path d="M14 43v28l46 24V68Z" fill="#777768" stroke="#514f45" stroke-width="4"/><path d="M60 68v27l46-24V43Z" fill="#97917b" stroke="#514f45" stroke-width="4"/><path d="M31 51v24M48 60v24M77 60v24M93 51v24" stroke="#d7d0b8" stroke-width="4"/></svg>';
-    const base='<ellipse cx="60" cy="88" rx="49" ry="9" fill="#17261a" opacity=".34"/><path d="M12 52 60 27 108 52 60 79Z" fill="#806b4e" stroke="#4d4234" stroke-width="4"/><path d="M20 50 60 29 100 50 60 72Z" fill="#d0b17a"/>';
-    if(type==="townhall")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M27 48V21h22v27M71 48V21h22v27" fill="#c5a77a" stroke="#705337" stroke-width="4"/><path d="M23 22 38 5 53 22M67 22 82 5 97 22" fill="'+roof+'" stroke="#71372d" stroke-width="4"/><path d="M39 54V35h42v35H39Z" fill="#e1c28a" stroke="#735338" stroke-width="4"/><path d="M51 70V52q9-14 18 0v18" fill="#4d3527"/><path d="M57 35V17h7v18" fill="#f3d37d"/></svg>';
-    if(type==="barracks")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M27 55V34h66v35H27Z" fill="#bd9862" stroke="#654b31" stroke-width="4"/><path d="M19 36 60 8 101 36Z" fill="'+roof+'" stroke="#714b2d" stroke-width="4"/><path d="M49 69V48q11-17 22 0v21Z" fill="#483329"/><path d="M34 42h14v12H34zM73 42h14v12H73z" fill="#91b9c3" stroke="#61472e" stroke-width="3"/></svg>';
-    if(type==="goldmine"||type==="elixir")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M31 58V35h58v34H31Z" fill="#9d805b" stroke="#5d4834" stroke-width="4"/><path d="M25 36 60 12 95 36Z" fill="'+roof+'" stroke="#61462e" stroke-width="4"/><path d="M45 69V47h30v22Z" fill="#44352a"/><path d="M53 51h14v18H53Z" fill="'+(type==="elixir"?"#a8e7ff":"#e7bd53")+'"/><path d="M23 77h74" stroke="#6b5338" stroke-width="5"/>'+(type==="elixir"?'<path d="M87 16q-12 14 0 19q12-5 0-19Z" fill="#8df2e0"/>':'<circle cx="90" cy="21" r="8" fill="#f3d16f"/>')+'</svg>';
+    const colors={
+      townhall:["#d9b36f","#b77b45","#8e4d32","#b84635"],
+      goldmine:["#c5a06a","#98704b","#68482f","#9a713d"],
+      elixir:["#d0a4e8","#8e60b8","#604080","#8753bd"],
+      barracks:["#d8b27b","#a77a4e","#704a30","#a85d36"],
+      cannon:["#aab4b6","#69777b","#3f4a50","#58666b"],
+      goldstorage:["#e3c16c","#b28a3f","#75552b","#bd8d37"],
+      elixirstorage:["#d7a2ed","#a45cc7","#663c84","#9851b9"],
+      wall:["#d6d1bc","#999582","#666557","#a49e88"]
+    };
+    const c=colors[type]||colors.barracks;
+    const ground='<ellipse cx="60" cy="91" rx="49" ry="7" fill="#152516" opacity=".35"/><path d="M8 68 60 40 112 68 60 96Z" fill="#5a7540" stroke="#30472d" stroke-width="2"/><path d="M8 68 60 96v-8L8 60Z" fill="#3c5934"/><path d="M60 96 112 68v-8L60 88Z" fill="#29462e"/><path d="M13 65 60 43 107 65 60 89Z" fill="#8da95b"/>';
+    const plinth='<path d="M17 63 60 41 103 63 60 85Z" fill="#d0b77e" stroke="#594d38" stroke-width="3"/><path d="M17 63v9l43 23v-10Z" fill="#8c7957" stroke="#594d38" stroke-width="2"/><path d="M60 85v10l43-23v-9Z" fill="#6d6048" stroke="#594d38" stroke-width="2"/>';
+    if(type==="wall") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+'<path d="M22 43 60 24 98 43 60 63Z" fill="'+c[0]+'" stroke="#514d42" stroke-width="3"/><path d="M22 43v24l38 20V63Z" fill="'+c[1]+'" stroke="#514d42" stroke-width="3"/><path d="M60 63v24l38-20V43Z" fill="'+c[2]+'" stroke="#514d42" stroke-width="3"/><path d="M30 43 60 28 90 43 60 59Z" fill="#e6dfc7"/><path d="M34 50v14m15-6v15m22-15v15m15-23v14" stroke="#eee5cd" stroke-width="3"/></svg>';
+    if(type==="cannon") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+'<path d="M35 57 60 44 85 57 60 71Z" fill="#69777b" stroke="#303b40" stroke-width="3"/><path d="M39 54 62 42 86 53 63 66Z" fill="#aeb9b8"/><path d="M53 49 69 40 96 23 105 33 77 57Z" fill="#536168" stroke="#27343a" stroke-width="4"/><path d="M91 24 103 17 111 27 99 35Z" fill="#202c32"/><path d="M52 48 69 39 76 43 60 53Z" fill="#d6e0d9"/><circle cx="60" cy="62" r="10" fill="#4a585d" stroke="#29373c" stroke-width="3"/><circle cx="60" cy="62" r="4" fill="#aeb8b6"/></svg>';
+    const body='<path d="M28 48 60 31 92 48v27L60 92 28 75Z" fill="'+c[1]+'" stroke="#60472f" stroke-width="3"/><path d="M28 48 60 65v27L28 75Z" fill="'+c[2]+'" stroke="#60472f" stroke-width="2"/><path d="M60 65 92 48v27L60 92Z" fill="'+c[1]+'" stroke="#60472f" stroke-width="2"/><path d="M33 48 60 34 87 48 60 62Z" fill="'+c[0]+'"/>';
+    const roof='<path d="M20 43 60 12 100 43 60 64Z" fill="'+c[3]+'" stroke="#623a2b" stroke-width="3"/><path d="M20 43 60 64v-8L20 35Z" fill="#733d30"/><path d="M60 64 100 43v-8L60 56Z" fill="#572e2b"/><path d="M60 12 100 43 60 56Z" fill="'+c[3]+'" opacity=".65"/><path d="M28 41 60 18 92 41" fill="none" stroke="#f4d49a" stroke-width="2" opacity=".7"/>';
+    if(type==="townhall") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+body+'<path d="M34 46V23l14-10 14 10v27" fill="'+c[0]+'" stroke="#69472e" stroke-width="3"/><path d="M32 24 48 5 64 24Z" fill="#a83c31" stroke="#62352d" stroke-width="3"/><path d="M65 48V23l14-10 14 10v25" fill="'+c[0]+'" stroke="#69472e" stroke-width="3"/><path d="M63 24 79 5 95 24Z" fill="#a83c31" stroke="#62352d" stroke-width="3"/><path d="M48 75V55q12-19 24 0v30Z" fill="#4b3027" stroke="#e0bd7d" stroke-width="3"/><path d="M55 57h10v28H55Z" fill="#9d6940"/><path d="M45 39h9v10h-9zm23 0h9v10h-9z" fill="#9ed8e8" stroke="#6b4c32" stroke-width="2"/><path d="M59 12V1h3v11" stroke="#f5d77e" stroke-width="3"/></svg>';
+    if(type==="barracks"||type==="goldmine"||type==="elixir") return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+body+roof+'<path d="M49 85V63q11-17 22 0v22Z" fill="#493127" stroke="#d4b17a" stroke-width="2"/><path d="M37 55h10v12H37zM73 55h10v12H73z" fill="#a7d8df" stroke="#684b31" stroke-width="2"/>'+(type==="goldmine"?'<path d="M85 19 96 7 101 21 91 28Z" fill="#eac15e" stroke="#835d2b" stroke-width="2"/><path d="M87 31 104 14" stroke="#76502a" stroke-width="4"/>':type==="elixir"?'<path d="M89 14q-15 17 0 24q15-7 0-24Z" fill="#9af0e1" stroke="#4d9d9a" stroke-width="2"/><circle cx="89" cy="25" r="3" fill="#fff"/>':'<path d="M52 19 60 13 68 19" fill="none" stroke="#f4d79a" stroke-width="3"/>')+'</svg>';
     const barrel=type==="elixirstorage";
-    return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M36 34q24-17 48 0v34q-24 17-48 0Z" fill="'+(barrel?"#a45ac5":"#b98a43")+'" stroke="#5d4834" stroke-width="4"/><path d="M36 42q24 13 48 0M36 59q24 13 48 0" fill="none" stroke="'+(barrel?"#e1aaff":"#f2d18a")+'" stroke-width="4"/><ellipse cx="60" cy="34" rx="24" ry="9" fill="'+(barrel?"#d18df0":"#e5bf69")+'" stroke="#5d4834" stroke-width="4"/><path d="M48 30h24" stroke="#fff1c4" stroke-width="3"/></svg>';
+    return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+'<path d="M37 42q23-16 46 0v33L60 91 37 75Z" fill="'+c[1]+'" stroke="#563c32" stroke-width="3"/><path d="M37 42v33L60 91V58Z" fill="'+c[2]+'"/><path d="M60 58 83 42v33L60 91Z" fill="'+c[1]+'"/><ellipse cx="60" cy="42" rx="23" ry="10" fill="'+c[0]+'" stroke="#563c32" stroke-width="3"/><path d="M38 52q22 13 44 0M38 68q22 13 44 0" fill="none" stroke="'+(barrel?"#e9c2ff":"#f5d88b")+'" stroke-width="4"/><path d="M50 38h20" stroke="#fff4d0" stroke-width="3"/><path d="M44 32 60 25 76 32" fill="none" stroke="#fff1cb" stroke-width="2"/></svg>';
   }
+
   function renderVillage() {
     const grid=$("villageGrid"); grid.innerHTML="";
     grid.style.gridTemplateColumns="repeat(10,minmax(0,1fr))";
@@ -178,6 +190,13 @@
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
   }
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>{showScreen(btn.dataset.screen);if(btn.dataset.screen==="battleScreen")loadBattleOverview();}));
+  document.querySelectorAll("[data-quick]").forEach(btn=>btn.addEventListener("click",()=>{
+    const action=btn.dataset.quick;
+    if(action==="battle"){showScreen("battleScreen");loadBattleOverview();}
+    else if(action==="army")showScreen("armyScreen");
+    else if(action==="tasks")showScreen("tasksScreen");
+    else if(action==="shop"){showScreen("villageScreen");document.getElementById("buildList")?.scrollIntoView({behavior:"smooth",block:"nearest"});toast("Выбери постройку в магазине");}
+  }));
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
