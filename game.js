@@ -206,7 +206,7 @@
     battleActionBusy=true;$("startBattle").disabled=true;
     try{const data=await battlePost({action:"start_battle",battle_id:currentBattleId});currentBattleState=data.battle_state;renderBattleBoard();toast("Бой начался!");}
     catch(e){toast(e.message||"Не удалось начать бой");$("startBattle").disabled=false;}
-    finally{battleActionBusy=false;renderBattleBoard();}
+    finally{battleActionBusy=false;if(currentBattleState)renderBattleBoard();else $("startBattle").disabled=false;}
   });
   $("finishBattle").addEventListener("click",async()=>{
     if(!currentBattleId||battleActionBusy)return;
