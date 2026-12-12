@@ -598,7 +598,18 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   init();
 }).catch(() => {
+  document.body.classList.add("village-3d-fallback");
   const canvas=document.getElementById("village3d");if(canvas)canvas.style.display="none";
+  const grid=document.getElementById("villageGrid");
+  if(grid){
+    grid.style.left="";grid.style.top="";grid.style.width="";grid.style.height="";grid.style.right="";grid.style.bottom="";
+    delete grid.dataset.projectedHitTargets;
+    grid.querySelectorAll(".building").forEach(btn=>{
+      btn.style.position="";btn.style.left="";btn.style.top="";btn.style.width="";btn.style.height="";
+      btn.style.gridColumn=(Number(btn.dataset.gridX)+1)+" / span "+(Number(btn.dataset.gridW)||1);
+      btn.style.gridRow=(Number(btn.dataset.gridY)+1)+" / span "+(Number(btn.dataset.gridH)||1);
+    });
+  }
   document.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");
   console.warn("CRASH BASH 3D engine could not be loaded; using illustrated fallback.");
 });
