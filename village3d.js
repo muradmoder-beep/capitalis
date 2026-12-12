@@ -16,6 +16,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
   let animatedObjects=[];
+  let villageResident=null;
   const windObjects=[];
   let sunLight=null;
   const clock=new THREE.Clock();
@@ -309,6 +310,34 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         tree(x,-23.2,.95+(i%3)*.18);tree(x+1.2,23.2,.9+((i+1)%3)*.18);
         borderRock(x+1,-17.2,.8);borderRock(x-1,17.2,.85);
       }
+
+      // A small stylized village explorer gives the home base a living character.
+      villageResident=new THREE.Group();
+      const residentBody=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,4,8),materials.plaster);
+      residentBody.position.y=.78;residentBody.castShadow=true;villageResident.add(residentBody);
+      const residentHead=new THREE.Mesh(new THREE.SphereGeometry(.25,14,12),mat(0xf0c49a));
+      residentHead.position.set(0,1.34,.02);residentHead.castShadow=true;villageResident.add(residentHead);
+      const residentHair=new THREE.Mesh(new THREE.SphereGeometry(.255,12,8),materials.wood);
+      residentHair.scale.set(1,.48,1);residentHair.position.set(0,1.49,-.025);villageResident.add(residentHair);
+      const residentScarf=new THREE.Mesh(new THREE.TorusGeometry(.23,.075,6,14),mat(0xc94e3d));
+      residentScarf.position.y=1.08;residentScarf.rotation.x=Math.PI/2;villageResident.add(residentScarf);
+      const residentPack=new THREE.Mesh(new THREE.BoxGeometry(.28,.4,.2),materials.wood);
+      residentPack.position.set(0,.82,-.27);villageResident.add(residentPack);
+      const armMat=mat(0xe4c58c);
+      const leftArm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.42,3,6),armMat);
+      leftArm.position.set(-.34,.86,0);leftArm.rotation.z=-.42;villageResident.add(leftArm);
+      const rightArm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.42,3,6),armMat);
+      rightArm.position.set(.34,.86,0);rightArm.rotation.z=.42;villageResident.add(rightArm);
+      const legs=[];
+      for(const sx of [-.13,.13]){
+        const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.32,3,6),materials.dark);
+        leg.position.set(sx,.28,0);villageResident.add(leg);legs.push(leg);
+      }
+      const marker=new THREE.Mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshBasicMaterial({color:0x27452a,transparent:true,opacity:.22,depthWrite:false}));
+      marker.rotation.x=-Math.PI/2;marker.position.y=.025;villageResident.add(marker);
+      villageResident.position.set(15.2,0,8.2);villageResident.rotation.y=-.55;
+      villageResident.userData={leftArm,rightArm,legs,baseY:0};
+      world.add(villageResident);
       syncBuildings();resize();
       const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y"]});
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
@@ -584,6 +613,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     refreshHitTargets:()=>{updateGridOverlay();updateBuildingHitTargets();}
   };
   function updateAmbientAnimations(t,now){
+    if(villageResident&&!reducedMotion){
+      const d=villageResident.userData,step=Math.sin(t*2.1);
+      villageResident.position.y=.025+Math.abs(Math.sin(t*2.1))*.035;
+      d.leftArm.rotation.z=-.42+step*.12;d.rightArm.rotation.z=.42-step*.12;
+      d.legs[0].rotation.x=step*.08;d.legs[1].rotation.x=-step*.08;
+      villageResident.rotation.y=-.55+Math.sin(t*.32)*.09;
+    }
     if(!reducedMotion){for(let i=0;i<windObjects.length;i++){const tree=windObjects[i];tree.rotation.z=Math.sin(t*.72+tree.userData.windPhase)*tree.userData.windStrength;}}
     const showLevels=view.zoom>=1.35;
     if(showLevels!==lastLevelBadgeZoomState){
