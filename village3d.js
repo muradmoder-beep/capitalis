@@ -87,10 +87,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(30.5,24.5),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(29.8,23.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
-      // Exact 10 x 8 tile grid: each cell matches the building placement coordinates.
+      // Exact 20 x 16 tile grid; visible only in edit mode.
       const gridPoints=[];
-      for(let x=0;x<=10;x++){const px=(x-5)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-5.92),new THREE.Vector3(px,.012,5.92));}
-      for(let z=0;z<=8;z++){const pz=(z-4)*1.48;gridPoints.push(new THREE.Vector3(-7.4,.012,pz),new THREE.Vector3(7.4,.012,pz));}
+      for(let x=0;x<=20;x++){const px=(x-10)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-11.84),new THREE.Vector3(px,.012,11.84));}
+      for(let z=0;z<=16;z++){const pz=(z-8)*1.48;gridPoints.push(new THREE.Vector3(-14.8,.012,pz),new THREE.Vector3(14.8,.012,pz));}
       const tileGridGeometry=new THREE.BufferGeometry().setFromPoints(gridPoints);
       const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.22}));
       world.add(tileGrid);
