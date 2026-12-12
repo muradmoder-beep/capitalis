@@ -825,3 +825,5 @@ body.shop-open .village-grid .plot{touch-action:manipulation}
 .setting-row input{width:21px;height:21px;accent-color:#e4b85e}
 .inbox-item{padding:12px;margin:8px 0;border-radius:10px;background:#ffffff0b;border:1px solid #ffffff18}
 .inbox-item b{font-size:12px;color:#f4d17c}.inbox-item p{margin:6px 0;font-size:11px;line-height:1.4}.inbox-item small,.modal-empty{font-size:10px;color:#b2bfae}
+
+body.reduced-effects *{animation-duration:.01ms!important;transition-duration:.08s!important;scroll-behavior:auto!important}
