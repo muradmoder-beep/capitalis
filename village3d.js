@@ -170,9 +170,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function init(){
     try{
-      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-      renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      const lowPowerDevice=(navigator.hardwareConcurrency||4)<=6&&(navigator.maxTouchPoints||0)>0;
+      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!lowPowerDevice,powerPreference:"low-power"});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.35:1.75));
+      renderer.shadowMap.enabled=!lowPowerDevice&&!document.body.classList.contains("reduced-effects");renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,42,76);
@@ -181,7 +182,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
-      sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
+      sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,40),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Exact 24 x 20 placement grid; rendered only in edit mode.
@@ -370,15 +371,20 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     },{passive:false});
   }
 
-  function animate(){
+  let lastFrameAt=0,lastOverlayX=NaN,lastOverlayZ=NaN,lastOverlayZoom=NaN;
+  function animate(now=0){
     if(!renderer||document.hidden){raf=0;return;}
-    raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
+    raf=requestAnimationFrame(animate);
+    const lowPower=(navigator.hardwareConcurrency||4)<=6&&(navigator.maxTouchPoints||0)>0;
+    if(lowPower&&now-lastFrameAt<33)return;
+    lastFrameAt=now;const t=clock.getElapsedTime();
     smoothPan.x+=(view.x-smoothPan.x)*.22;smoothPan.z+=(view.z-smoothPan.z)*.22;
     const nextZoom=smoothZoom+(view.zoom-smoothZoom)*.2;
     if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
     camera.position.set(smoothPan.x,24,smoothPan.z+13);
     camera.lookAt(smoothPan.x,0,smoothPan.z);
-    camera.updateMatrixWorld();updateGridOverlay();
+    camera.updateMatrixWorld();
+    if(Math.abs(smoothPan.x-lastOverlayX)>.012||Math.abs(smoothPan.z-lastOverlayZ)>.012||Math.abs(smoothZoom-lastOverlayZoom)>.002){updateGridOverlay();lastOverlayX=smoothPan.x;lastOverlayZ=smoothPan.z;lastOverlayZoom=smoothZoom;}
     for(const obj of objects.values()){
       if(obj.userData.flag)obj.userData.flag.rotation.z=Math.sin(t*1.8)*.08;
       if(obj.userData.orb)obj.userData.orb.position.y=1.85+Math.sin(t*2.2)*.07;
