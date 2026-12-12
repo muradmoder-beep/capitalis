@@ -4,7 +4,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
   let renderer,scene,camera,world,raf=0,resizeObserver;
-  let view={x:0,z:0,zoom:1};
+  let view={x:-7.4,z:-5.92,zoom:1};
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
@@ -78,15 +78,15 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-      scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,24,46);
+      scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,48,92);
       camera=new THREE.OrthographicCamera(-9,9,7,-7,.1,100);
       camera.position.set(0,22,10);camera.lookAt(0,0,0);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
-      sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(17,14),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
-      const inner=new THREE.Mesh(new THREE.PlaneGeometry(15.8,12.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
+      sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(30.5,24.5),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
+      const inner=new THREE.Mesh(new THREE.PlaneGeometry(29.8,23.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Exact 10 x 8 tile grid: each cell matches the building placement coordinates.
       const gridPoints=[];
       for(let x=0;x<=10;x++){const px=(x-5)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-5.92),new THREE.Vector3(px,.012,5.92));}
@@ -97,7 +97,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       // Stone path leading to the town hall.
       for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.55),materials.stone);stone.position.set((i-3)*.95,.035,3.6);stone.rotation.y=(i%2-.5)*.12;stone.receiveShadow=true;world.add(stone);}
       // Decorative trees and rocks around the village edge.
-      [[-7,-5,.9],[-6.8,-2,.75],[-7,2,.9],[-6,5,.75],[6.9,-5,.8],[7,0,.95],[6.7,4.7,.8],[-3.8,-5.7,.65],[3.8,5.7,.7]].forEach(v=>tree(...v));
+      [[ -14.1,-11,.9],[-13.8,-4,.75],[-14,4,.9],[-13.8,10.8,.75],[14,-11,.8],[14,0,.95],[13.8,10.7,.8],[-7.5,-11.2,.65],[7.5,11.2,.7]].forEach(v=>tree(...v));
       for(let i=0;i<13;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.07,0),materials.stoneDark);rock.position.set(-6.3+(i*1.03)%12,.08,((i*7)%11)-5.3);rock.scale.y=.55;rock.castShadow=true;world.add(rock);}
       syncBuildings();resize();
       const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
@@ -116,14 +116,14 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const key=id+":"+type+":"+x+":"+z+":"+w+":"+h;
       const old=objects.get(id);if(old?.userData.key===key)return;
       if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-5)*1.48,0,(z+h/2-4)*1.48);obj.userData.key=key;obj.userData.type=type;world.add(obj);objects.set(id,obj);
+      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-10)*1.48,0,(z+h/2-8)*1.48);obj.userData.key=key;obj.userData.type=type;world.add(obj);objects.set(id,obj);
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
   }
   function resize(){
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
     renderer.setSize(w,h,false);
-    const frustumH=aspect>1.3?12.4:15.5,frustumW=frustumH*aspect;
+    const frustumH=aspect>1.3?17.5:22,frustumW=frustumH*aspect;
     camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=view.zoom;camera.updateProjectionMatrix();
   }
 
@@ -135,7 +135,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     camera.updateProjectionMatrix();
   }
   function zoomAt(next){
-    view.zoom=Math.max(.78,Math.min(2.65,next));
+    view.zoom=Math.max(.62,Math.min(3.2,next));
     applyView();
   }
   function setupMapGestures(){
