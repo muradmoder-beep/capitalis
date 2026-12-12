@@ -76,7 +76,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     sprite.userData.ownedLevelBadge=true;
     return sprite;
   }
-  function makeBuilding(type,w,h,level,trainingTypes=[]){
+  function makeBuilding(type,w,h,level,trainingTypes=[],troopTypes=[]){
     const g=new THREE.Group(),W=Math.max(1,w)*1.04,D=Math.max(1,h)*1.04;
     const add=(o,x=0,y=0,z=0)=>{o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
     const cyl=(rt,rb,height,m,x=0,y=0,z=0,n=12)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,n),m),x,y,z);
@@ -283,42 +283,27 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       campFlag.add(box(.34,.055,.055,materials.gold,.25,-.08,.025));
       campFlag.add(sphere(.07,materials.gold,.25,0,.045));
       g.add(campFlag);g.userData.campFlag=campFlag;
-      // Three stylized camp sentries give the army camp a lively, readable silhouette.
+      // Actual trained troops live in the camp and follow independent walking loops.
       const troopFigures=[];
-      const makeCampTrooper=(kind,x,z)=>{
-        const figure=new THREE.Group();
-        const giant=kind==="giant",archer=kind==="archer";
-        const scale=giant?1.18:.82;
-        figure.scale.setScalar(scale);
-        figure.position.set(x,0,z);
+      const makeCampTrooper=(kind,index)=>{
+        const figure=new THREE.Group(),giant=kind==="giant",archer=kind==="archer";
+        figure.scale.setScalar(giant?1.12:.82);
         const tunic=giant?materials.redRoof:(archer?materials.leaf:materials.plaster);
-        const body=box(giant?.48:.3,giant?.62:.43,.24,tunic,0,.68,0);
-        figure.add(body);
-        const head=new THREE.Mesh(new THREE.SphereGeometry(giant?.2:.145,10,8),materials.white);
-        head.position.set(0,1.12,0);head.castShadow=true;figure.add(head);
-        const helmet=new THREE.Mesh(new THREE.SphereGeometry(giant?.22:.17,10,7,0,Math.PI*2,0,Math.PI*.58),giant?materials.wood:materials.gold);
-        helmet.position.set(0,1.2,0);helmet.castShadow=true;figure.add(helmet);
-        for(const sx of [-.105,.105]){
-          const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.34,7),materials.wood);
-          leg.position.set(sx,.22,0);leg.castShadow=true;figure.add(leg);
-          const boot=box(.14,.1,.23,materials.dark,sx,.07,.045);figure.add(boot);
-        }
-        const arm=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.38,7),tunic);
-        arm.position.set(archer?.24:.22,.76,.02);arm.rotation.z=-.42;figure.add(arm);
-        if(archer){
-          const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,6,12,Math.PI),materials.wood);
-          bow.position.set(.36,.78,.13);bow.rotation.z=Math.PI/2;figure.add(bow);
-          beam(.36,.78,.14,.025,.42,.025,materials.gold);
-        }else{
-          const sword=box(.065,.48,.055,materials.metal,.3,.92,.1);
-          sword.rotation.z=-.28;figure.add(sword);
-          const hilt=box(.22,.055,.07,materials.gold,.3,.69,.1);hilt.rotation.z=-.28;figure.add(hilt);
-        }
+        const body=new THREE.Mesh(new THREE.CapsuleGeometry(giant?.19:.13,giant?.42:.28,3,6),tunic);body.position.y=.68;figure.add(body);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(giant?.19:.135,8,7),materials.white);head.position.y=1.08;figure.add(head);
+        const helmet=new THREE.Mesh(new THREE.SphereGeometry(giant?.21:.16,8,6,0,Math.PI*2,0,Math.PI*.58),giant?materials.wood:materials.gold);helmet.position.y=1.16;figure.add(helmet);
+        const legs=[];
+        for(const sx of [-.09,.09]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.32,6),materials.wood);leg.position.set(sx,.22,0);figure.add(leg);legs.push(leg);}
+        const arms=[];
+        for(const sx of [-.19,.19]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.3,6),tunic);arm.position.set(sx,.76,.02);arm.rotation.z=sx<0?.35:-.35;figure.add(arm);arms.push(arm);}
+        if(archer){const bow=new THREE.Mesh(new THREE.TorusGeometry(.18,.025,5,10,Math.PI),materials.wood);bow.position.set(.26,.78,.08);bow.rotation.z=Math.PI/2;figure.add(bow);}
+        else{const sword=box(.045,.36,.045,materials.metal,.25,.86,.08);sword.rotation.z=-.22;figure.add(sword);}
+        figure.userData.walk={phase:index*1.71,speed:.48+(index%4)*.045,legs,arms};
+        const phase=figure.userData.walk.phase;
+        figure.position.set(Math.sin(phase)*1.38,.02,Math.cos(phase*.82)*1.18);
         g.add(figure);troopFigures.push(figure);
       };
-      makeCampTrooper("fighter",-1.18,1.25);
-      makeCampTrooper("archer",0,1.42);
-      makeCampTrooper("giant",1.18,1.25);
+      troopTypes.slice(0,40).forEach((kind,index)=>makeCampTrooper(kind,index));
       g.userData.troopFigures=troopFigures;
     }else if(type==="townhall"){
       // Town hall is a small fortified keep, clearly larger and more elaborate than utility buildings.
@@ -512,7 +497,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       villageResident.userData={leftArm,rightArm,legs,baseY:0};
       world.add(villageResident);
       syncBuildings();resize();
-      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y","data-training-types"]});
+      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y","data-training-types","data-camp-troops"]});
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
       setupMapGestures();
       const resumeIfActive=()=>{if(shouldRender()&&!raf){lastFrameAt=0;animate();}else if(!shouldRender()&&raf){cancelAnimationFrame(raf);raf=0;}};
@@ -538,10 +523,11 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const id=node.dataset.buildingId;if(!id)return;alive.add(id);
       const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2,level=Number(node.dataset.buildingLevel)||1,selected=node.classList.contains("selected");
       const trainingTypes=type==="barracks"?(node.dataset.trainingTypes||"").split(",").filter(Boolean):[];
-      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level+":"+trainingTypes.join(",");
+      const troopTypes=type==="armycamp"?(node.dataset.campTroops||"").split(",").filter(Boolean):[];
+      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level+":"+trainingTypes.join(",")+":"+troopTypes.join(",");
       const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;if(old.userData.selectionRing)old.userData.selectionRing.visible=selected;return;}
       if(old){world.remove(old);disposeBuildingObject(old);}
-      const obj=makeBuilding(type,w,h,level,trainingTypes);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.baseScale=obj.scale.x;if(!reducedMotion){obj.userData.spawnAt=performance.now();obj.scale.setScalar(obj.userData.baseScale*.12);}else{obj.userData.spawnAt=0;}world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
+      const obj=makeBuilding(type,w,h,level,trainingTypes,troopTypes);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.baseScale=obj.scale.x;if(!reducedMotion){obj.userData.spawnAt=performance.now();obj.scale.setScalar(obj.userData.baseScale*.12);}else{obj.userData.spawnAt=0;}world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
@@ -810,7 +796,14 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;
         if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
         if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;
-        if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++)data.troopFigures[n].position.y=.018+Math.sin(t*1.5+n*1.7)*.018;
+        if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++){
+          const soldier=data.troopFigures[n],walk=soldier.userData.walk,phase=t*walk.speed+walk.phase;
+          const dx=Math.cos(phase)*1.38*walk.speed,dz=-Math.sin(phase*.82)*1.18*.82*walk.speed;
+          soldier.position.x=Math.sin(phase)*1.38;soldier.position.z=Math.cos(phase*.82)*1.18;
+          soldier.position.y=.018+Math.abs(Math.sin(phase*5))*.025;soldier.rotation.y=Math.atan2(dx,dz);
+          for(let limb=0;limb<walk.legs.length;limb++)walk.legs[limb].rotation.x=Math.sin(phase*5+limb*Math.PI)*.34;
+          for(let limb=0;limb<walk.arms.length;limb++)walk.arms[limb].rotation.x=Math.sin(phase*5+limb*Math.PI+Math.PI)*.22;
+        }
         if(data.trainingFigures)for(let n=0;n<data.trainingFigures.length;n++)data.trainingFigures[n].position.y=.04+Math.abs(Math.sin(t*2.1+n*.9))*.035;
         if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
         if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
