@@ -540,7 +540,7 @@
       const data = await res.json().catch(()=>({}));
       if(!res.ok || !data.ok){
         console.error("CRASH BASH save:",res.status,data.error||"save failed",data.details||"");
-        toast("Не удалось сохранить прогресс"); return;
+        toast("Сохранение: "+String(data.error||"ошибка сервера").slice(0,90)); return;
       }
     } catch(error) {
       console.error("CRASH BASH save network error:",error);
