@@ -554,6 +554,7 @@
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
   }
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>{showScreen(btn.dataset.screen);if(btn.dataset.screen==="battleScreen")loadBattleOverview();}));
+  document.querySelector("[data-back-village]")?.addEventListener("click",()=>showScreen("villageScreen"));
   document.querySelectorAll("[data-quick]").forEach(btn=>btn.addEventListener("click",()=>{
     const action=btn.dataset.quick;
     if(action==="battle"){showScreen("battleScreen");loadBattleOverview();}
