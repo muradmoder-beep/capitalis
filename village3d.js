@@ -3,11 +3,11 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const canvas=document.getElementById("village3d");
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
-  let renderer,scene,camera,world,raf=0,resizeObserver,screenObserver;
+  let renderer,scene,camera,world,raf=0,resizeObserver,screenObserver,renderWidth=0,renderHeight=0,lastAspect=0;
   const villageScreen=document.getElementById("villageScreen");
   const lowPowerDevice=(navigator.hardwareConcurrency||4)<=6&&(navigator.maxTouchPoints||0)>0;
   const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches||false;
-  const frameInterval=lowPowerDevice?1000/30:1000/45;
+  const frameInterval=lowPowerDevice?1000/30:1000/40;
   let lastFrameAt=0;
   let view={x:0,z:0,zoom:1.12};
   const smoothPan={x:0,z:0};
@@ -316,30 +316,40 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
   }
+  // Reuse projection vectors: avoid allocating arrays and Vector3 objects while the camera moves.
+  const overlayCorners=[
+    new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()
+  ];
   function updateGridOverlay(){
     if(!camera||!frame||!grid)return;
     camera.updateMatrixWorld(true);
-    const corners=[
-      new THREE.Vector3(-17.76,0,-14.8).project(camera),
-      new THREE.Vector3(17.76,0,-14.8).project(camera),
-      new THREE.Vector3(-17.76,0,14.8).project(camera),
-      new THREE.Vector3(17.76,0,14.8).project(camera)
-    ];
+    overlayCorners[0].set(-17.76,0,-14.8).project(camera);
+    overlayCorners[1].set(17.76,0,-14.8).project(camera);
+    overlayCorners[2].set(-17.76,0,14.8).project(camera);
+    overlayCorners[3].set(17.76,0,14.8).project(camera);
     const w=frame.clientWidth||1,h=frame.clientHeight||1;
-    const xs=corners.map(p=>(p.x*.5+.5)*w),ys=corners.map(p=>(-.5*p.y+.5)*h);
-    const left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top;
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(let n=0;n<4;n++){
+      const p=overlayCorners[n],x=(p.x*.5+.5)*w,y=(-.5*p.y+.5)*h;
+      if(x<left)left=x;if(x>right)right=x;if(y<top)top=y;if(y>bottom)bottom=y;
+    }
     grid.style.setProperty("left",left+"px","important");
     grid.style.setProperty("top",top+"px","important");
-    grid.style.setProperty("width",width+"px","important");
-    grid.style.setProperty("height",height+"px","important");
+    grid.style.setProperty("width",(right-left)+"px","important");
+    grid.style.setProperty("height",(bottom-top)+"px","important");
     grid.style.setProperty("right","auto","important");
     grid.style.setProperty("bottom","auto","important");
   }
   function resize(){
-    if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
-    renderer.setSize(w,h,false);
-    const frustumH=aspect>1.3?27.5:30,frustumW=frustumH*aspect;
-    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();
+    if(!renderer||!frame)return;
+    const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
+    if(w!==renderWidth||h!==renderHeight){renderer.setSize(w,h,false);renderWidth=w;renderHeight=h;}
+    if(Math.abs(aspect-lastAspect)>.001){
+      const frustumH=aspect>1.3?27.5:30,frustumW=frustumH*aspect;
+      camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;
+      lastAspect=aspect;
+    }
+    camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();
   }
 
   function applyView(){
