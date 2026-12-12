@@ -292,7 +292,7 @@
   $("trainButton").removeEventListener("click",originalTrain);
   $("trainButton").addEventListener("click",()=>{train();if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
-  if(window.Telegram&&window.Telegram.WebApp){try{Telegram.WebApp.ready();Telegram.WebApp.expand();Telegram.WebApp.setHeaderColor("#17251d");Telegram.WebApp.setBackgroundColor("#111a16");}catch(e){}}
+  if(window.Telegram&&window.Telegram.WebApp){try{Telegram.WebApp.ready();Telegram.WebApp.expand();if(typeof Telegram.WebApp.disableVerticalSwipes==="function")Telegram.WebApp.disableVerticalSwipes();Telegram.WebApp.setHeaderColor("#17251d");Telegram.WebApp.setBackgroundColor("#111a16");}catch(e){}}
   async function authenticateTelegram(){
     const tg = window.Telegram && window.Telegram.WebApp;
     if(!tg) return;
