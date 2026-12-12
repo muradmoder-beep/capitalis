@@ -90,7 +90,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     }else if(type==="cannon"){
       cyl(.68,.78,.5,materials.metal,0,.65,0,12);
       cyl(.52,.62,.18,materials.dark,0,.98,0,12);
-      const barrel=cyl(.24,.29,1.2,materials.dark,0,1.25,-.28,12);barrel.rotation.x=Math.PI/2.8;
+      const barrel=cyl(.24,.29,1.2,materials.dark,0,1.25,-.28,12);barrel.rotation.x=Math.PI/2.8;g.userData.cannonBarrel=barrel;
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,8,14),materials.metal);rim.position.set(0,1.52,-.78);rim.rotation.x=Math.PI/2.8;g.add(rim);
       for(const sx of [-.72,.72])g.add(box(.18,.36,.25,materials.wood,sx,.48,0));
       // Reinforced carriage and bright rivets make the cannon silhouette read clearly at village scale.
@@ -117,12 +117,12 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         g.add(box(.18,.07,.11,materials.gold,sx,1.88,.32));
       }
       const target=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,7,16),materials.redRoof);
-      target.position.set(0,2.12,.47);g.add(target);
+      target.position.set(0,2.12,.47);g.add(target);g.userData.archerTarget=target;
       sphere(.055,materials.gold,0,2.12,.49);
     }else if(type==="mortar"){
       cyl(.92,1.02,.58,materials.metal,0,.48,0,14);
       cyl(.72,.78,.2,materials.dark,0,.86,0,14);
-      const tube=cyl(.28,.36,1.25,materials.dark,0,1.22,-.12,12);tube.rotation.x=-.48;
+      const tube=cyl(.28,.36,1.25,materials.dark,0,1.22,-.12,12);tube.rotation.x=-.48;g.userData.mortarTube=tube;
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,14),materials.metal);rim.position.set(0,1.68,-.35);g.add(rim);
       // Heavy side braces and a gold elevation pin visually anchor the mortar tube.
       for(const sx of [-.52,.52]){
@@ -446,7 +446,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
-    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||(obj.userData.selectionRing&&obj.userData.selected));
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
     // Keep DOM hit areas aligned whenever the building layer is rebuilt.
     updateGridOverlay();updateBuildingHitTargets();
   }
@@ -707,7 +707,14 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     for(let i=0;i<animatedObjects.length;i++){
       const obj=animatedObjects[i],data=obj.userData;
       if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/480);const q=p-1;const bounce=1+2.35*q*q*q+1.35*q*q;obj.scale.setScalar(data.baseScale*(.12+.88*bounce));if(p>=1){obj.scale.setScalar(data.baseScale);data.spawnAt=0;}}
-      if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}}
+      if(!reducedMotion){
+        if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;
+        if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
+        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
+        if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
+        if(data.archerTarget)data.archerTarget.rotation.z=Math.sin(t*.9+obj.position.z)*.12;
+        if(data.mortarTube)data.mortarTube.rotation.x=-.48+Math.sin(t*.8+obj.position.x)*.009;
+      }
       if(data.selectionRing&&data.selected)data.selectionRing.material.opacity=.68+Math.sin(t*2.6)*.14;
     }
   }
