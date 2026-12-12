@@ -60,3 +60,26 @@ main{padding:0 12px}.screen{display:none}.screen.active{display:block}.village-h
   .village-frame{height:calc(100dvh - 140px);min-height:220px}
   .village-heading h1{font-size:17px}
 }
+
+
+/* Portrait launch gate: gameplay is only shown in landscape */
+#orientationGate{display:none}
+@media (orientation:portrait){
+  html,body{width:100%;height:100%;min-height:100%;overflow:hidden}
+  #app{display:none!important}
+  #orientationGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,#304b35 0%,#17251d 48%,#0d1511 100%);color:var(--text);text-align:center}
+}
+@media (orientation:landscape){
+  #orientationGate{display:none!important}
+}
+.orientation-content{width:min(420px,100%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.orientation-brand{font-size:14px;font-weight:900;letter-spacing:2px;color:#f5d477}
+.orientation-phone{height:112px;display:flex;align-items:center;justify-content:center;position:relative}
+.orientation-phone span{display:block;font-size:74px;filter:drop-shadow(0 8px 12px #0008);animation:phoneTurn 2.2s ease-in-out infinite}
+.orientation-phone i{position:absolute;right:-29px;top:3px;font-size:34px;color:#f5d477;font-style:normal}
+@keyframes phoneTurn{0%,20%{transform:rotate(0deg)}65%,90%{transform:rotate(90deg)}100%{transform:rotate(90deg)}}
+.orientation-content h1{font-size:22px;letter-spacing:1.5px;margin:2px 0 0}
+.orientation-content p{max-width:330px;margin:0;color:#c0cdbd;font-size:13px;line-height:1.55}
+#requestLandscapeButton{width:min(340px,100%);padding:14px 16px;border-radius:10px;background:linear-gradient(#83ce70,#4d9d4b);color:#102313;font-size:11px;font-weight:900;line-height:1.35;box-shadow:0 4px 0 #28652c}
+#requestLandscapeButton:active{transform:translateY(2px);box-shadow:0 2px 0 #28652c}
+#orientationHint{max-width:310px;color:#8fa18e;font-size:10px;line-height:1.45}
