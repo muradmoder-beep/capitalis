@@ -776,12 +776,6 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.building{po
 body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointer-events:auto!important}
 
 
-/* CRASH BASH — clean Clash-inspired landscape HUD layout */
-@media (orientation:landscape){
-  .topbar{display:none!important}
-  .resources.village-resources{display:none!important}
-
-
 /* CRASH BASH — one canonical landscape HUD layout. */
 @media (orientation:landscape){
   :root{
