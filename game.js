@@ -294,6 +294,17 @@
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const fullscreenButton = $("fullscreenButton");
+  function applyTelegramSafeArea(){
+    if(!tgApp)return;
+    const safe=tgApp.safeAreaInset||{};
+    const content=tgApp.contentSafeAreaInset||{};
+    const top=Math.max(48,(Number(safe.top)||0)+(Number(content.top)||0));
+    const left=(Number(safe.left)||0)+(Number(content.left)||0);
+    const right=(Number(safe.right)||0)+(Number(content.right)||0);
+    document.documentElement.style.setProperty("--cb-telegram-top-inset",top+"px");
+    document.documentElement.style.setProperty("--cb-telegram-left-inset",left+"px");
+    document.documentElement.style.setProperty("--cb-telegram-right-inset",right+"px");
+  }
   function syncFullscreenButton(){
     if(!fullscreenButton)return;
     const active=!!(tgApp&&tgApp.isFullscreen);
@@ -302,7 +313,7 @@
   }
   if(tgApp){
     try{
-      tgApp.ready();tgApp.expand();
+      tgApp.ready();tgApp.expand();applyTelegramSafeArea();
       if(typeof tgApp.disableVerticalSwipes==="function")tgApp.disableVerticalSwipes();
       tgApp.setHeaderColor("#17251d");tgApp.setBackgroundColor("#111a16");
       if(typeof tgApp.setBottomBarColor==="function")tgApp.setBottomBarColor("#17231c");
@@ -322,7 +333,9 @@
   }
   fullscreenButton?.addEventListener("click",enterGameFullscreen);
   if(tgApp&&typeof tgApp.onEvent==="function"){
-    tgApp.onEvent("fullscreenChanged",syncFullscreenButton);
+    tgApp.onEvent("fullscreenChanged",()=>{applyTelegramSafeArea();syncFullscreenButton();});
+    tgApp.onEvent("contentSafeAreaChanged",applyTelegramSafeArea);
+    tgApp.onEvent("safeAreaChanged",applyTelegramSafeArea);
     tgApp.onEvent("fullscreenFailed",(event)=>{
       console.warn("CRASH BASH fullscreen failed:",event&&event.error);
       syncFullscreenButton();toast("Нажми «НА ВЕСЬ ЭКРАН», если Telegram не развернул игру");
