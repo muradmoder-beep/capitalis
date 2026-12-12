@@ -3,7 +3,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const canvas=document.getElementById("village3d");
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
-  let renderer,scene,camera,world,raf=0,resizeObserver;
+  let renderer,scene,camera,world,raf=0,resizeObserver;\n  let view={x:0,z:0,zoom:1};\n  const pointers=new Map();\n  let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null;
   const objects=new Map();
   const clock=new THREE.Clock();
   const palette={
@@ -98,7 +98,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       for(let i=0;i<13;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.07,0),materials.stoneDark);rock.position.set(-6.3+(i*1.03)%12,.08,((i*7)%11)-5.3);rock.scale.y=.55;rock.castShadow=true;world.add(rock);}
       syncBuildings();resize();
       const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
-      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
+      resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);\n      setupMapGestures();
       document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!raf)animate();});
       animate();
     }catch(error){console.warn("CRASH BASH 3D scene unavailable",error);canvas.style.display="none";grid.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");}
@@ -122,7 +122,70 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const frustumH=aspect>1.3?13.8:17.2,frustumW=frustumH*aspect;
     camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.updateProjectionMatrix();
   }
-  function animate(){
+
+  function applyView(){
+    const target=new THREE.Vector3(view.x,0,view.z);
+    camera.position.set(view.x,22,view.z+10);
+    camera.lookAt(target);
+    camera.zoom=view.zoom;
+    camera.updateProjectionMatrix();
+  }
+  function zoomAt(next){
+    view.zoom=Math.max(.78,Math.min(2.65,next));
+    applyView();
+  }
+  function setupMapGestures(){
+    frame.style.touchAction="none";
+    const ignored=el=>!!el.closest(".building,button,a,input,.village-quick-actions,.bottom-nav,.resources,.topbar");
+    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    frame.addEventListener("pointerdown",e=>{
+      if(ignored(e.target))return;
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      try{frame.setPointerCapture(e.pointerId);}catch(_){}
+      if(pointers.size===1){
+        const now=Date.now();
+        if(now-lastTap<320&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<28){
+          zoomAt(view.zoom>1.05?1:1.65);lastTap=0;
+        }else lastTap=now;
+        lastTapX=e.clientX;lastTapY=e.clientY;
+        panStart={x:e.clientX,y:e.clientY,viewX:view.x,viewZ:view.z,moved:false};
+      }else if(pointers.size===2){
+        const pts=[...pointers.values()];
+        pinchStart={distance:distance(pts[0],pts[1]),zoom:view.zoom};
+        panStart=null;
+      }
+    },{passive:false});
+    frame.addEventListener("pointermove",e=>{
+      if(!pointers.has(e.pointerId))return;
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pointers.size>=2&&pinchStart){
+        const pts=[...pointers.values()];
+        const d=distance(pts[0],pts[1]);
+        if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
+        e.preventDefault();return;
+      }
+      if(panStart&&pointers.size===1){
+        const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;
+        if(Math.hypot(dx,dy)>5)panStart.moved=true;
+        if(panStart.moved){
+          const worldPerPixel=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
+          view.x=panStart.viewX-dx*worldPerPixel;
+          view.z=panStart.viewZ+dy*worldPerPixel*.72;
+          applyView();e.preventDefault();
+        }
+      }
+    },{passive:false});
+    const finish=e=>{
+      pointers.delete(e.pointerId);
+      if(pointers.size<2)pinchStart=null;
+      if(!pointers.size)panStart=null;
+    };
+    frame.addEventListener("pointerup",finish);
+    frame.addEventListener("pointercancel",finish);
+    frame.addEventListener("lostpointercapture",finish);
+  }
+\n  function animate(){
     if(!renderer||document.hidden){raf=0;return;}
     raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
     for(const obj of objects.values()){
