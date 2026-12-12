@@ -321,10 +321,9 @@
   function updatePlacementPreview(event){
     if(!pendingBuild||!buildMode||editMode){clearPlacementPreview();return;}
     const grid=$("villageGrid");if(!grid)return;
-    const rect=grid.getBoundingClientRect();
-    const x=Math.floor((event.clientX-rect.left)/(rect.width/MAP_WIDTH));
-    const y=Math.floor((event.clientY-rect.top)/(rect.height/MAP_HEIGHT));
-    if(x<0||y<0||x>=MAP_WIDTH||y>=MAP_HEIGHT){clearPlacementPreview();return;}
+    const cell=villageCellAt(event.clientX,event.clientY);
+    if(!cell){clearPlacementPreview();return;}
+    const x=cell.x,y=cell.y;
     const [w,h]=footprint(pendingBuild);
     if(!placementPreview){placementPreview=document.createElement("div");placementPreview.className="placement-preview";placementPreview.setAttribute("aria-hidden","true");grid.appendChild(placementPreview);}
     const projected=window.CRASHBASH_VILLAGE?.projectCellRect(x,y,w,h);
