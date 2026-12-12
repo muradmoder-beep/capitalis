@@ -846,3 +846,11 @@ body.reduced-effects *{animation-duration:.01ms!important;transition-duration:.0
 .task-back-button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin:0 0 10px;padding:7px 12px;border:1px solid #d6c17b;border-radius:9px;background:linear-gradient(180deg,#526b48,#263d2d);color:#fff8df;font-size:10px;font-weight:900;letter-spacing:.35px;box-shadow:0 3px 0 #18271c,0 4px 10px #0005;cursor:pointer}
 .task-back-button:active{transform:translateY(1px) scale(.98)}
 @media (orientation:landscape){.tasks-page-heading{padding:10px 3px 12px!important}.task-back-button{min-height:32px;margin-bottom:7px}}
+
+
+/* Building level markers stay attached to each building, subtle until selected. */
+.village-grid .building{position:relative!important;isolation:isolate}
+.village-grid .building .lvl{position:absolute!important;top:auto!important;right:auto!important;left:50%!important;bottom:1px!important;transform:translateX(-50%)!important;z-index:5!important;display:inline-flex!important;align-items:center;justify-content:center;max-width:70%;padding:0 3px!important;border:0!important;border-radius:4px!important;background:#15251d99!important;color:#e7edcf!important;font-size:clamp(5px,.62vh,7px)!important;font-weight:700!important;line-height:1.35!important;white-space:nowrap!important;opacity:.24!important;box-shadow:none!important;pointer-events:none!important;transition:opacity .18s ease,background .18s ease,font-size .18s ease}
+.village-grid .building.selected .lvl,.village-grid .building:focus-visible .lvl{opacity:.9!important;background:#15251ddd!important;font-size:clamp(6px,.78vh,8px)!important}
+@media (hover:hover){.village-grid .building:hover .lvl{opacity:.78!important}}
+@media (orientation:landscape) and (max-height:700px){.village-grid .building .lvl{bottom:0!important;font-size:clamp(5px,.62vh,7px)!important}}
