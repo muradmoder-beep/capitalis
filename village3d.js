@@ -189,6 +189,43 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,40),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
+      // Instanced perimeter details add life to the forest edge without hundreds of draw calls.
+      const detailGeo=new THREE.IcosahedronGeometry(.12,0);
+      const pebbleGeo=new THREE.DodecahedronGeometry(.16,0);
+      const grassInstances=new THREE.InstancedMesh(detailGeo,materials.leaf2,112);
+      const pebbleInstances=new THREE.InstancedMesh(pebbleGeo,materials.stoneDark,56);
+      const flowerInstances=new THREE.InstancedMesh(detailGeo,materials.gold,28);
+      const detailDummy=new THREE.Object3D();
+      for(let i=0;i<112;i++){
+        const side=i%4,step=Math.floor(i/4),along=-17.5+(step%28)*1.3,jitter=((step*17)%7)*.11;
+        const x=side<2?(side===0?-19.1-jitter:19.1+jitter):along;
+        const z=side<2?along:(side===2?-16.2-jitter:16.2+jitter);
+        detailDummy.position.set(x,.075,z);detailDummy.rotation.set(0,(i*1.73)%6.28,((i%5)-2)*.12);
+        detailDummy.scale.set(.8+(i%3)*.18,.55+(i%4)*.16,.8+(i%2)*.2);
+        detailDummy.updateMatrix();grassInstances.setMatrixAt(i,detailDummy.matrix);
+      }
+      for(let i=0;i<56;i++){
+        const side=i%4,step=Math.floor(i/4),along=-18+(step%14)*2.55;
+        const x=side<2?(side===0?-20.1:20.1):along,z=side<2?along:(side===2?-17.4:17.4);
+        detailDummy.position.set(x,.11,z);detailDummy.rotation.set(.1,(i*2.13)%6.28,.08);
+        detailDummy.scale.set(.8+(i%3)*.22,.55+(i%2)*.2,.7+(i%4)*.12);
+        detailDummy.updateMatrix();pebbleInstances.setMatrixAt(i,detailDummy.matrix);
+      }
+      for(let i=0;i<28;i++){
+        const side=i%4,step=Math.floor(i/4),along=-16.8+(step%7)*5.1;
+        const x=side<2?(side===0?-18.55:18.55):along,z=side<2?along:(side===2?-15.7:15.7);
+        detailDummy.position.set(x,.16,z);detailDummy.rotation.set(0,i*.8,0);
+        detailDummy.scale.set(.7,.55,.7);detailDummy.updateMatrix();flowerInstances.setMatrixAt(i,detailDummy.matrix);
+      }
+      grassInstances.instanceMatrix.needsUpdate=true;pebbleInstances.instanceMatrix.needsUpdate=true;flowerInstances.instanceMatrix.needsUpdate=true;
+      world.add(grassInstances,pebbleInstances,flowerInstances);
+      // Small stones beside the main path make the town-hall approach feel hand-built.
+      for(let i=0;i<12;i++){
+        const side=i%2===0?-1:1,step=Math.floor(i/2);
+        const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.11+(step%3)*.035,0),materials.stoneDark);
+        pebble.position.set(side*(1.15+(step%2)*.18),.045,1.1+step*.72);
+        pebble.rotation.y=step*.9;pebble.scale.y=.45;world.add(pebble);
+      }
       // Exact 24 x 20 placement grid; rendered only in edit mode.
       const gridPoints=[];
       for(let x=0;x<=24;x++){const px=(x-12)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-14.8),new THREE.Vector3(px,.012,14.8));}
