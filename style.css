@@ -1220,3 +1220,117 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
   #villageScreen .village-world-nav button,
   #villageScreen .village-bottom-actions button{transition:none!important}
 }
+
+
+/* CRASH BASH — final unified village HUD; overrides legacy layout experiments. */
+@media (orientation:landscape){
+  #villageScreen .village-frame{position:relative;isolation:isolate;overflow:hidden}
+  #villageScreen .village-hud{position:absolute!important;inset:0!important;z-index:60!important;pointer-events:none!important}
+  #villageScreen .village-hud>*{box-sizing:border-box}
+  #villageScreen .village-hud button{pointer-events:auto!important;touch-action:manipulation!important}
+  #villageScreen .village-player-card{
+    position:absolute!important;left:12px!important;top:12px!important;right:auto!important;
+    width:clamp(142px,17vw,184px)!important;min-height:48px!important;padding:5px 9px!important;
+    display:flex!important;align-items:center!important;gap:8px!important;
+    border:2px solid #e8d18a!important;border-radius:12px!important;
+    background:linear-gradient(180deg,#526c4d,#203526)!important;
+    box-shadow:0 3px 0 #17251a,0 5px 12px #0008!important
+  }
+  #villageScreen .village-player-card .player-avatar{width:36px!important;height:36px!important;flex:0 0 36px!important}
+  #villageScreen .village-player-card .player-meta{min-width:0!important}
+  #villageScreen .village-player-card .player-meta b{font-size:clamp(9px,1vw,12px)!important}
+  #villageScreen .village-player-card .player-meta span{font-size:9px!important}
+  #villageScreen .village-trophy-card{
+    position:absolute!important;left:12px!important;top:66px!important;right:auto!important;
+    width:clamp(142px,17vw,184px)!important;min-height:32px!important;padding:4px 9px!important;
+    border:1.5px solid #e4c36e!important;border-radius:9px!important;
+    background:linear-gradient(180deg,#57452b,#30291e)!important
+  }
+  #villageScreen .village-status-stack{
+    position:absolute!important;left:12px!important;top:106px!important;right:auto!important;
+    width:clamp(142px,17vw,184px)!important;display:flex!important;flex-direction:row!important;gap:5px!important
+  }
+  #villageScreen .village-status-chip{flex:1!important;min-width:0!important;min-height:26px!important;padding:4px 5px!important}
+  #villageScreen .village-resource-strip{
+    position:absolute!important;left:auto!important;right:12px!important;top:12px!important;
+    width:clamp(270px,37vw,420px)!important;max-width:48vw!important;min-height:44px!important;
+    display:flex!important;gap:5px!important;padding:4px 6px!important;
+    border:2px solid #d6c17c!important;border-radius:11px!important;
+    background:linear-gradient(180deg,#43583eeF,#1a2b20ef)!important
+  }
+  #villageScreen .village-resource-strip>div{flex:1!important;min-width:0!important;min-height:32px!important;display:flex!important;justify-content:center!important;gap:5px!important;padding:3px 4px!important}
+  #villageScreen .village-resource-strip span{font-size:17px!important}
+  #villageScreen .village-resource-strip b{font-size:clamp(10px,1vw,13px)!important}
+  #villageScreen .village-top-actions{
+    position:absolute!important;left:auto!important;right:12px!important;top:64px!important;
+    display:flex!important;gap:6px!important
+  }
+  #villageScreen .village-top-actions button{width:35px!important;height:35px!important;min-width:35px!important;min-height:35px!important}
+  /* Utility actions stay together on the left edge, never split across the screen. */
+  #villageScreen .village-world-nav{
+    position:absolute!important;left:12px!important;right:auto!important;top:50%!important;bottom:auto!important;
+    transform:translateY(-25%)!important;display:flex!important;flex-direction:column!important;
+    align-items:stretch!important;gap:7px!important
+  }
+  #villageScreen .village-world-nav button{
+    position:static!important;width:78px!important;min-width:78px!important;min-height:52px!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    gap:2px!important;padding:4px!important;border-radius:10px!important;
+    border:2px solid #c3d9e5!important;background:linear-gradient(180deg,#6686a0,#35546c)!important;
+    box-shadow:0 3px 0 #20394c,0 5px 10px #0007!important
+  }
+  #villageScreen .village-world-nav button:first-child{
+    position:fixed!important;left:auto!important;right:calc(var(--cb-tg-right) + 14px)!important;
+    top:auto!important;bottom:calc(var(--cb-tg-bottom) + 12px)!important;
+    width:116px!important;min-width:116px!important;min-height:66px!important;
+    border:2px solid #fff0ae!important;border-radius:14px!important;
+    background:linear-gradient(180deg,#ffe27c,#d58b32)!important;color:#38200d!important;
+    box-shadow:0 5px 0 #79401e,0 8px 14px #0009!important
+  }
+  #villageScreen .village-world-nav button span,#villageScreen .village-bottom-actions button span{font-size:21px!important;line-height:1!important}
+  #villageScreen .village-world-nav button b,#villageScreen .village-bottom-actions button b{font-size:8px!important;line-height:1.1!important;white-space:nowrap!important}
+  #villageScreen .village-bottom-actions{
+    position:absolute!important;left:12px!important;right:auto!important;top:auto!important;
+    bottom:12px!important;display:flex!important;align-items:flex-end!important;gap:7px!important
+  }
+  #villageScreen .village-bottom-actions button{
+    position:static!important;width:78px!important;min-width:78px!important;min-height:52px!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    gap:2px!important;padding:4px!important;border-radius:10px!important
+  }
+  #villageScreen .village-bottom-actions button:first-child{
+    width:108px!important;min-width:108px!important;min-height:62px!important;
+    border:2px solid #d9f5b5!important;background:linear-gradient(180deg,#a8e978,#39863c)!important;
+    color:#18351b!important;box-shadow:0 5px 0 #285b2b,0 7px 12px #0008!important
+  }
+  #villageScreen .selected-panel{
+    position:absolute!important;left:50%!important;right:auto!important;top:auto!important;
+    bottom:12px!important;transform:translateX(-50%)!important;
+    width:min(300px,30vw)!important;max-width:calc(100% - 270px)!important;
+    max-height:27vh!important;overflow:auto!important;margin:0!important;padding:8px 10px!important;
+    z-index:58!important;border:1.5px solid #d8c17b!important;border-radius:11px!important;
+    background:linear-gradient(145deg,#293f2df2,#14231af2)!important;box-shadow:0 5px 16px #0009!important
+  }
+  #villageScreen .bottom-nav{display:none!important}
+  #villageScreen .village-world-nav button,#villageScreen .village-bottom-actions button{transition:filter .14s ease,transform .14s ease!important}
+  #villageScreen .village-world-nav button:active,#villageScreen .village-bottom-actions button:active{filter:brightness(1.12)!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #villageScreen .village-player-card{top:7px!important;min-height:42px!important}
+  #villageScreen .village-trophy-card{top:55px!important}
+  #villageScreen .village-status-stack{top:92px!important}
+  #villageScreen .village-resource-strip{top:7px!important;min-height:40px!important}
+  #villageScreen .village-resource-strip>div{min-height:28px!important}
+  #villageScreen .village-top-actions{top:53px!important}
+  #villageScreen .village-top-actions button{width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important}
+  #villageScreen .village-world-nav{top:48%!important;gap:5px!important}
+  #villageScreen .village-world-nav button{min-height:40px!important;width:68px!important;min-width:68px!important}
+  #villageScreen .village-world-nav button:first-child{min-height:48px!important;width:94px!important;min-width:94px!important}
+  #villageScreen .village-bottom-actions{gap:5px!important}
+  #villageScreen .village-bottom-actions button{min-height:40px!important;width:68px!important;min-width:68px!important}
+  #villageScreen .village-bottom-actions button:first-child{min-height:48px!important;width:94px!important;min-width:94px!important}
+  #villageScreen .selected-panel{width:min(245px,27vw)!important;max-height:23vh!important}
+}
+@media (prefers-reduced-motion:reduce){
+  #villageScreen .village-world-nav button,#villageScreen .village-bottom-actions button{transition:none!important}
+}
