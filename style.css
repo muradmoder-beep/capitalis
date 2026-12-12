@@ -254,3 +254,25 @@ body{padding:0}
   .build-card{flex-basis:138px!important;min-width:138px!important;padding:4px 7px}
   .village-heading h1{font-size:12px!important}
 }
+
+/* Multi-cell illustrated buildings on the village grid */
+.village-grid{grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;transform:none!important;isolation:isolate}
+.plot{width:100%;height:100%;min-width:0;min-height:0;padding:0;appearance:none;display:block;position:relative;z-index:0;cursor:pointer}
+.plot.empty{background:linear-gradient(145deg,#ffffff0b,#203b1b12);border:1px solid #dff0bd20}
+.plot.empty:after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#e8f4ce26;left:50%;top:50%;transform:translate(-50%,-50%)}
+.plot.occupied{visibility:hidden;pointer-events:none}
+.building{grid-column:auto;grid-row:auto;z-index:3;position:relative;display:flex;width:100%;height:100%;min-width:0;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 2px 3px;border:0;background:transparent;color:#fff;cursor:pointer;overflow:visible}
+.building-art{display:flex;align-items:center;justify-content:center;width:100%;height:calc(100% - 13px);min-height:0;filter:drop-shadow(0 5px 3px #15251688);transition:transform .16s ease,filter .16s ease}
+.building-art svg{width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible}
+.building-label{display:block;max-width:100%;padding:1px 5px;border-radius:6px;background:#17261bd9;border:1px solid #e3e7c04c;color:#fff7d9;font-size:clamp(7px,1.15vh,10px);font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.building .lvl{position:absolute;right:2px;top:2px;padding:2px 5px;border:1px solid #f5dc8a;border-radius:7px;background:#263a27;color:#ffe28c;font-size:clamp(6px,.9vh,8px);font-weight:900;box-shadow:0 2px 4px #0007}
+.building.selected .building-art{transform:translateY(-3px) scale(1.04);filter:drop-shadow(0 0 8px #ffe27b) drop-shadow(0 5px 3px #15251688)}
+.building.selected:after{content:"";position:absolute;inset:2px;border:2px solid #ffe27b;border-radius:12px;background:#fff0a40b;box-shadow:0 0 0 3px #ffe27b33,0 0 18px #ffe27b88;pointer-events:none}
+.building:active .building-art{transform:translateY(-2px) scale(1.07)}
+@media (orientation:landscape) and (max-height:700px){
+ .plot{border-radius:5px}
+ .building{padding-bottom:2px}
+ .building-art{height:calc(100% - 12px)}
+ .building-label{font-size:clamp(6px,1.15vh,10px);padding:1px 4px}
+ .building .lvl{font-size:clamp(6px,.9vh,8px)}
+}
