@@ -68,7 +68,7 @@
     $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
     const busyBuilders=state.buildings.filter(b=>b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)>Date.now()).length;
     const builderText=Math.max(0,1-busyBuilders)+"/1";
-    const legacyBuilders=$("builders");if(legacyBuilders)legacyBuilders.textContent=builderText; $("trophies").textContent=state.trophies;
+    const legacyBuilders=$("builders");if(legacyBuilders)legacyBuilders.textContent=builderText; const trophyCount=$("trophies");if(trophyCount)trophyCount.textContent=state.trophies;
     const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
     setText("villageBuilders",builderText);
     const shieldText=state.shieldUntil>Date.now()?Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч.":"Нет щита";
@@ -76,7 +76,7 @@
     setText("villagePlayerLevel",state.level);setText("villageTrophies",money(state.trophies));
     const playerName=document.querySelector(".village-player-card .player-meta>b");if(playerName)playerName.textContent=state.playerName;
     setText("hudGold",money(state.gold));setText("hudElixir",money(state.elixir));setText("hudGems",money(state.gems));
-    $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
+    const legacyShield=$("shield");if(legacyShield)legacyShield.textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
   const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
