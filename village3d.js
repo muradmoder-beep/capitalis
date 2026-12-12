@@ -41,7 +41,27 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),materials.leaf2);b.position.set(.28,1.48,.04);b.castShadow=true;g.add(b);
     world.add(g);return g;
   }
-  function makeBuilding(type,w,h){
+  function makeLevelBadge(level){
+    const badgeCanvas=document.createElement("canvas");
+    badgeCanvas.width=160;badgeCanvas.height=44;
+    const ctx=badgeCanvas.getContext("2d");
+    if(ctx){
+      ctx.fillStyle="rgba(18,31,22,.78)";
+      ctx.beginPath();ctx.roundRect(2,2,156,40,10);ctx.fill();
+      ctx.strokeStyle="rgba(222,224,190,.48)";ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle="#f2edcf";ctx.font="bold 23px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText("УР. "+String(level),80,23);
+    }
+    const texture=new THREE.CanvasTexture(badgeCanvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.84,depthTest:false,depthWrite:false});
+    const sprite=new THREE.Sprite(material);
+    sprite.scale.set(1.02,.28,1);
+    sprite.renderOrder=12;
+    sprite.userData.ownedLevelBadge=true;
+    return sprite;
+  }
+  function makeBuilding(type,w,h,level){
     const g=new THREE.Group(),W=Math.max(1,w)*1.04,D=Math.max(1,h)*1.04;
     const add=(o,x=0,y=0,z=0)=>{o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
     const cyl=(rt,rb,height,m,x=0,y=0,z=0,n=12)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,n),m),x,y,z);
@@ -171,6 +191,11 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
     }
     g.scale.setScalar(w<=1?.92:(w<=2?.88:.90));
+    const levelBadge=makeLevelBadge(level);
+    levelBadge.position.set(0,.38,D*.54);
+    levelBadge.visible=view.zoom>=1.35;
+    g.add(levelBadge);
+    g.userData.levelBadge=levelBadge;
     return g;
   }
   function init(){
@@ -283,11 +308,11 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const nodes=[...grid.querySelectorAll(".building")],alive=new Set();
     nodes.forEach(node=>{
       const id=node.dataset.buildingId;if(!id)return;alive.add(id);
-      const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2;
-      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h;
-      const old=objects.get(id);if(old?.userData.key===key)return;
-      if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
-      const obj=makeBuilding(type,w,h);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);
+      const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2,level=Number(node.dataset.buildingLevel)||1,selected=node.classList.contains("selected");
+      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level;
+      const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;return;}
+      if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.ownedLevelBadge){o.material?.map?.dispose();o.material?.dispose();}});}
+      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
   }
@@ -427,6 +452,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function updateAmbientAnimations(t,now){
     for(const obj of objects.values()){
       if(obj.userData.spawnAt){const p=Math.min(1,(now-obj.userData.spawnAt)/360);const eased=1-Math.pow(1-p,3);obj.scale.setScalar(.08+eased*.92);if(p>=1)obj.userData.spawnAt=0;}
+      if(obj.userData.levelBadge)obj.userData.levelBadge.visible=view.zoom>=1.35||!!obj.userData.selected;
       if(!reducedMotion){if(obj.userData.flag)obj.userData.flag.rotation.z=Math.sin(t*1.8)*.08;if(obj.userData.orb)obj.userData.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
     }
   }
