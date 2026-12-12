@@ -196,7 +196,7 @@
     if(action==="battle"){showScreen("battleScreen");loadBattleOverview();}
     else if(action==="army")showScreen("armyScreen");
     else if(action==="tasks")showScreen("tasksScreen");
-    else if(action==="shop"){showScreen("villageScreen");document.getElementById("buildList")?.scrollIntoView({behavior:"smooth",block:"nearest"});toast("Выбери постройку в магазине");}
+    else if(action==="shop"){showScreen("villageScreen");document.body.classList.toggle("shop-open");if(document.body.classList.contains("shop-open"))toast("Выбери постройку и затем свободное место на карте");}
   }));
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
