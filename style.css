@@ -760,3 +760,42 @@ body.shop-open .village-grid .placement-preview.invalid{
   box-shadow:inset 0 0 0 1px #ffe4e4,0 0 16px #ff3939bb!important;
 }
 body.shop-open .village-grid .plot{touch-action:manipulation}
+
+
+/* CRASH BASH — compact build tray: never cover the village or Telegram controls. */
+@media (orientation:landscape){
+  body.shop-open #villageScreen>.build-list{
+    position:absolute!important;z-index:42!important;
+    left:4%!important;right:15%!important;bottom:calc(var(--cb-tg-bottom) + 56px)!important;
+    height:58px!important;min-height:58px!important;display:flex!important;
+    flex-direction:row!important;align-items:stretch!important;gap:6px!important;
+    padding:5px!important;overflow-x:auto!important;overflow-y:hidden!important;
+    border:1px solid #e7d18d99!important;border-radius:12px!important;
+    background:rgba(17,34,23,.94)!important;box-shadow:0 5px 18px #0008!important;
+    backdrop-filter:blur(10px);
+  }
+  body.shop-open .build-card{
+    flex:0 0 112px!important;min-width:112px!important;max-width:112px!important;
+    min-height:46px!important;height:46px!important;padding:4px 6px!important;
+    display:flex!important;align-items:center!important;gap:5px!important;border-radius:8px!important;
+  }
+  body.shop-open .build-card .build-icon{font-size:20px!important;min-width:22px!important}
+  body.shop-open .build-card .build-meta b{font-size:9px!important;line-height:1.05!important}
+  body.shop-open .build-card .build-meta small{font-size:7px!important;line-height:1.05!important}
+  body.shop-open .build-close-card{
+    flex:0 0 72px!important;min-width:72px!important;height:46px!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    gap:1px!important;border:1px solid #e6a18b!important;border-radius:8px!important;
+    background:linear-gradient(145deg,#8c4036,#54251f)!important;color:#fff4e8!important;font-size:8px!important;font-weight:900!important;
+  }
+  body.shop-open .build-close-card span{font-size:17px!important;line-height:17px!important}
+  body.shop-open .village-world-nav,body.shop-open .village-top-actions{z-index:45!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+  body.shop-open #villageScreen>.build-list{height:51px!important;min-height:51px!important;bottom:calc(var(--cb-tg-bottom) + 49px)!important}
+  body.shop-open .build-card,body.shop-open .build-close-card{height:41px!important;min-height:41px!important}
+}
+.village-grid .building[data-building-type="wall"] .building-art{transform:scale(.62)!important;transform-origin:center center}
+.village-grid .building:not([data-building-type="wall"]) .building-art{transform:scale(1)!important}
+.village-grid .building[data-building-type="wall"] .building-label{font-size:6px!important;opacity:.72}
+.selected-actions #deleteBuildingButton{background:linear-gradient(145deg,#9a493b,#632b25)!important;border:1px solid #e5a08a!important;color:#fff5e9!important}
