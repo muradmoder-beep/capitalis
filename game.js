@@ -137,7 +137,7 @@
     const frame=$("villageGrid")?.closest(".village-frame");
     if(!frame)return null;
     bar=document.createElement("div");bar.id="editorToolbar";bar.className="editor-toolbar";
-    bar.innerHTML='<div class="editor-toolbar-title">✥ РЕДАКТОР ДЕРЕВНИ</div><div class="editor-toolbar-actions"><button type="button" data-editor="undo">↶ ОТМЕНИТЬ</button><button type="button" data-editor="multi">☷ ВЫБРАТЬ НЕСКОЛЬКО</button><button type="button" data-editor="cancel">✕ СБРОСИТЬ</button><button type="button" data-editor="save">✓ СОХРАНИТЬ</button></div>';
+    bar.innerHTML='<div class="editor-toolbar-title">✥ РЕДАКТОР ДЕРЕВНИ</div><div class="editor-toolbar-actions"><button type="button" data-editor="undo">↶ ОТМЕНИТЬ</button><button type="button" data-editor="multi">☷ ВЫБРАТЬ НЕСКОЛЬКО</button><button type="button" data-editor="cancel">✕ ОТМЕНИТЬ ВСЁ</button><button type="button" data-editor="save">✓ СОХРАНИТЬ</button></div>';
     bar.addEventListener("click",event=>{
       const button=event.target.closest("[data-editor]");if(!button)return;
       const action=button.dataset.editor;
