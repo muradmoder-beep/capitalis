@@ -183,7 +183,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     };
     const panBy=(dx,dy)=>{
       const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-      view.x-=dx*scale;view.z+=dy*scale*.72;clampView();applyView();
+      view.x-=dx*scale;view.z+=dy*scale*1.1;clampView();applyView();
     };
     frame.addEventListener("pointerdown",e=>{
       if(ignored(e.target))return;
@@ -215,7 +215,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
         const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
         view.x-=(midX-pinchStart.midX)*scale;
-        view.z+=(midY-pinchStart.midY)*scale*.72;
+        view.z+=(midY-pinchStart.midY)*scale*1.1;
         pinchStart.midX=midX;pinchStart.midY=midY;
         clampView();applyView();suppressNextClick=true;e.preventDefault();return;
       }
@@ -227,7 +227,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
           const now=Date.now(),dt=Math.max(8,now-lastMoveTime);
           const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
           velocityX=-(e.clientX-previous.x)*scale*16/dt;
-          velocityZ=(e.clientY-previous.y)*scale*.72*16/dt;
+          velocityZ=(e.clientY-previous.y)*scale*1.1*16/dt;
           lastMoveTime=now;suppressNextClick=true;e.preventDefault();
         }
       }
