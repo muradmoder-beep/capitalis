@@ -32,8 +32,12 @@
   const save = () => {
     saveLocal();
     if (!telegramAuthReady || !telegramInitData) return;
-    clearTimeout(cloudSaveTimer);
-    cloudSaveTimer = setTimeout(saveVillageToServer, 2500);
+    if (cloudSaveTimer === null) {
+      cloudSaveTimer = setTimeout(() => {
+        cloudSaveTimer = null;
+        saveVillageToServer();
+      }, 2500);
+    }
   };
   const money = n => Math.floor(n).toLocaleString("ru-RU");
   const costFor = b => Math.round((b.level || 1) * 100 + 50);
