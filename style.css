@@ -876,7 +876,7 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
     position:absolute!important;left:50%!important;right:auto!important;top:auto!important;bottom:var(--cb-hud-bottom)!important;
     transform:translateX(-50%)!important;width:clamp(180px,25vw,225px)!important;max-width:calc(100vw - 310px)!important;
     max-height:27dvh!important;overflow:auto!important;margin:0!important;padding:6px 8px!important;gap:4px!important;
-    display:flex!important;flex-direction:column!important;z-index:95!important;border:1px solid #d6bd78!important;
+    display:none!important;flex-direction:column!important;z-index:95!important;border:1px solid #d6bd78!important;
     border-radius:10px!important;background:rgba(24,41,31,.94)!important;backdrop-filter:blur(9px)!important;box-shadow:0 5px 15px #0008!important;
   }
   #villageScreen .selected-topline{display:flex!important;align-items:center!important;gap:6px!important}
@@ -918,3 +918,5 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
   #villageScreen .village-world-nav button:first-child,#villageScreen .village-bottom-actions button:first-child{height:46px!important;min-height:46px!important}
   #villageScreen>.selected-panel{max-height:22dvh!important;padding:4px 6px!important}
 }
+
+@media (orientation:landscape){#villageScreen>.selected-panel.is-visible{display:flex!important}}
