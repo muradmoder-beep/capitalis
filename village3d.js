@@ -76,7 +76,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     sprite.userData.ownedLevelBadge=true;
     return sprite;
   }
-  function makeBuilding(type,w,h,level){
+  function makeBuilding(type,w,h,level,trainingTypes=[]){
     const g=new THREE.Group(),W=Math.max(1,w)*1.04,D=Math.max(1,h)*1.04;
     const add=(o,x=0,y=0,z=0)=>{o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
     const cyl=(rt,rb,height,m,x=0,y=0,z=0,n=12)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,height,n),m),x,y,z);
@@ -170,6 +170,21 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         practiceBlade.rotation.z=-.12;
         beam(sx,.67,.68,.2,.045,.055,materials.gold);
       }
+      // Active trainees gather beside the doorway while the queue is running.
+      const trainingFigures=[];
+      trainingTypes.slice(0,3).forEach((troopType,index)=>{
+        const figure=new THREE.Group(),x=-.48+index*.48;
+        const coat=troopType==="archer"?materials.leaf:(troopType==="giant"?materials.redRoof:materials.plaster);
+        const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.22,3,6),coat);torso.position.y=.48;figure.add(torso);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(.09,8,7),materials.white);head.position.y=.72;figure.add(head);
+        const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6,0,Math.PI*2,0,Math.PI*.55),materials.gold);cap.position.y=.78;figure.add(cap);
+        for(const sx of [-.055,.055]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.04,.2,6),materials.wood);leg.position.set(sx,.16,0);figure.add(leg);}
+        if(troopType==="archer"){const bow=new THREE.Mesh(new THREE.TorusGeometry(.12,.018,5,10,Math.PI),materials.wood);bow.position.set(.13,.5,.05);bow.rotation.z=Math.PI/2;figure.add(bow);}
+        else{const blade=box(.035,.28,.035,materials.metal,.14,.56,.05);blade.rotation.z=-.2;figure.add(blade);}
+        figure.position.set(x,.04,.92);g.add(figure);trainingFigures.push(figure);
+      });
+      if(trainingFigures.length){const glow=new THREE.Mesh(new THREE.CircleGeometry(.72,20),new THREE.MeshBasicMaterial({color:0xffd66b,transparent:true,opacity:.13,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.set(0,.035,.92);g.add(glow);}
+      g.userData.trainingFigures=trainingFigures;
       // Crossed golden beams and a bold shield mark the barracks entrance.
       beam(-.48,1.92,D*.405,.48,.075,.075,materials.gold,-.48);
       beam(.48,1.92,D*.405,.48,.075,.075,materials.gold,.48);
@@ -497,7 +512,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       villageResident.userData={leftArm,rightArm,legs,baseY:0};
       world.add(villageResident);
       syncBuildings();resize();
-      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y"]});
+      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y","data-training-types"]});
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
       setupMapGestures();
       const resumeIfActive=()=>{if(shouldRender()&&!raf){lastFrameAt=0;animate();}else if(!shouldRender()&&raf){cancelAnimationFrame(raf);raf=0;}};
@@ -522,14 +537,15 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     nodes.forEach(node=>{
       const id=node.dataset.buildingId;if(!id)return;alive.add(id);
       const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2,level=Number(node.dataset.buildingLevel)||1,selected=node.classList.contains("selected");
-      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level;
+      const trainingTypes=type==="barracks"?(node.dataset.trainingTypes||"").split(",").filter(Boolean):[];
+      const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level+":"+trainingTypes.join(",");
       const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;if(old.userData.selectionRing)old.userData.selectionRing.visible=selected;return;}
       if(old){world.remove(old);disposeBuildingObject(old);}
-      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.baseScale=obj.scale.x;if(!reducedMotion){obj.userData.spawnAt=performance.now();obj.scale.setScalar(obj.userData.baseScale*.12);}else{obj.userData.spawnAt=0;}world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
+      const obj=makeBuilding(type,w,h,level,trainingTypes);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.baseScale=obj.scale.x;if(!reducedMotion){obj.userData.spawnAt=performance.now();obj.scale.setScalar(obj.userData.baseScale*.12);}else{obj.userData.spawnAt=0;}world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
-    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.campFlag||obj.userData.troopFigures||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.flame||obj.userData.campFlag||obj.userData.troopFigures||obj.userData.trainingFigures?.length||obj.userData.cannonBarrel||obj.userData.archerTarget||obj.userData.mortarTube||(obj.userData.selectionRing&&obj.userData.selected));
     // Keep DOM hit areas aligned whenever the building layer is rebuilt.
     updateGridOverlay();updateBuildingHitTargets();
   }
@@ -794,7 +810,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;
         if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
         if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;
-        if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++)data.troopFigures[n].position.y=.018+Math.sin(t*1.5+n*1.7)*.018;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
+        if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++)data.troopFigures[n].position.y=.018+Math.sin(t*1.5+n*1.7)*.018;
+        if(data.trainingFigures)for(let n=0;n<data.trainingFigures.length;n++)data.trainingFigures[n].position.y=.04+Math.abs(Math.sin(t*2.1+n*.9))*.035;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
         if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
         if(data.archerTarget)data.archerTarget.rotation.z=Math.sin(t*.9+obj.position.z)*.12;
         if(data.mortarTube)data.mortarTube.rotation.x=-.48+Math.sin(t*.8+obj.position.x)*.009;
