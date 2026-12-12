@@ -224,9 +224,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function init(){
     try{
-      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!lowPowerDevice,powerPreference:"low-power"});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.35:1.75));
-      renderer.shadowMap.enabled=!lowPowerDevice&&!document.body.classList.contains("reduced-effects");renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+      // Crisp rendering on mobile: keep a higher internal resolution without blindly using full device DPR.
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.8:2));
+      renderer.shadowMap.enabled=!document.body.classList.contains("reduced-effects");renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,42,76);
@@ -235,7 +236,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       sunLight=new THREE.DirectionalLight(0xffe3ad,3.2);sunLight.position.set(-8,15,10);sunLight.castShadow=renderer.shadowMap.enabled;
-      sunLight.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);sunLight.shadow.camera.left=-24;sunLight.shadow.camera.right=24;sunLight.shadow.camera.top=24;sunLight.shadow.camera.bottom=-24;sunLight.shadow.normalBias=.035;sunLight.shadow.bias=-.00008;sunLight.shadow.radius=3;scene.add(sunLight);
+      sunLight.shadow.mapSize.set(lowPowerDevice?768:1024,lowPowerDevice?768:1024);sunLight.shadow.camera.left=-24;sunLight.shadow.camera.right=24;sunLight.shadow.camera.top=24;sunLight.shadow.camera.bottom=-24;sunLight.shadow.normalBias=.035;sunLight.shadow.bias=-.00008;sunLight.shadow.radius=3;scene.add(sunLight);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,40),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Instanced perimeter details add life to the forest edge without hundreds of draw calls.
