@@ -16,11 +16,6 @@
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
-  if (Number(state.gridVersion||1)<2) {
-    state.buildings=state.buildings.map(b=>({...b,x:Number(b.x||0)*2,y:Number(b.y||0)*2}));
-    state.gridVersion=2;
-    try{localStorage.setItem("crashbash-save",JSON.stringify(state));}catch{}
-  }
   let pendingBuild=null;
   let toastTimeout = null;
 
@@ -449,11 +444,10 @@
             icon: template.icon,
             desc: template.desc,
             level: Number(row.level) || 1,
-            x: Number(row.grid_x)*2,
-            y: Number(row.grid_y)*2
+            x: Number(row.grid_x),
+            y: Number(row.grid_y)
           };
         }).filter(Boolean);
-        state.gridVersion=2;
         if (!state.buildings.length) state.buildings = defaults.buildings.map(b => ({...b}));
         state.selected = state.buildings.some(b => String(b.id) === String(state.selected))
           ? String(state.selected)
