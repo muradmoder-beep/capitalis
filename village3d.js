@@ -142,7 +142,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       beam(-.58,1.42,0,.5,.1,.1,materials.metal);
       const pipe=cyl(.075,.075,.7,materials.metal,.52,1.12,-.1,10);pipe.rotation.z=Math.PI/2;
       cyl(.16,.16,.18,materials.gold,.65,.7,.18,10);
-      sphere(.2,materials.purpleLight,.12,1.95,.05);
+      sphere(.2,materials.purpleLight,.12,1.95,.05);g.userData.orb=g.children[g.children.length-1];
       g.add(box(.34,.2,.34,materials.dark,.52,.52,.25));
     }else if(type==="goldstorage"){
       // Reinforced gold vault: squat golden silo with heavy hoops and a locked hatch.
@@ -175,7 +175,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(box(.18,.4,.18,materials.gold,-.72,.48,.25));
       g.add(box(.18,.4,.18,materials.gold,.72,.48,.25));
       cyl(.32,.32,.12,materials.stoneDark,0,.37,-.72,10);
-      const flame=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,7),materials.gold);add(flame,0,.68,-.72);
+      const flame=new THREE.Mesh(new THREE.ConeGeometry(.2,.55,7),materials.gold);add(flame,0,.68,-.72);g.userData.flame=flame;
       beam(0,2.1,-.25,.08,.8,.08,materials.wood);
       g.add(box(.52,.28,.04,materials.gold,.25,2.27,-.25));
     }else if(type==="townhall"){
@@ -596,7 +596,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     for(let i=0;i<animatedObjects.length;i++){
       const obj=animatedObjects[i],data=obj.userData;
       if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/480);const q=p-1;const bounce=1+2.35*q*q*q+1.35*q*q;obj.scale.setScalar(data.baseScale*(.12+.88*bounce));if(p>=1){obj.scale.setScalar(data.baseScale);data.spawnAt=0;}}
-      if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
+      if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}}
       if(data.selectionRing&&data.selected)data.selectionRing.material.opacity=.68+Math.sin(t*2.6)*.14;
     }
   }
