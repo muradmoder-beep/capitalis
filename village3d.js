@@ -92,7 +92,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       for(let x=0;x<=24;x++){const px=(x-12)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-14.8),new THREE.Vector3(px,.012,14.8));}
       for(let z=0;z<=20;z++){const pz=(z-10)*1.48;gridPoints.push(new THREE.Vector3(-17.76,.012,pz),new THREE.Vector3(17.76,.012,pz));}
       const tileGridGeometry=new THREE.BufferGeometry().setFromPoints(gridPoints);
-      const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.22}));
+      const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.42}));
       world.add(tileGrid);
       tileGrid.visible=document.body.classList.contains("edit-mode");
       const editModeObserver=new MutationObserver(()=>{tileGrid.visible=document.body.classList.contains("edit-mode");});
