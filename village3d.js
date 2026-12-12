@@ -1,6 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js";
-
-(() => {
+import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then((THREE) => {
   const frame=document.querySelector(".village-frame");
   const canvas=document.getElementById("village3d");
   const grid=document.getElementById("villageGrid");
@@ -79,7 +77,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,24,46);
       camera=new THREE.OrthographicCamera(-9,9,7,-7,.1,100);
-      camera.position.set(13,17,18);camera.lookAt(0,0,0);
+      camera.position.set(0,22,10);camera.lookAt(0,0,0);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
@@ -128,4 +126,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.m
     renderer.render(scene,camera);
   }
   init();
-})();
+}).catch(() => {
+  const canvas=document.getElementById("village3d");if(canvas)canvas.style.display="none";
+  document.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");
+  console.warn("CRASH BASH 3D engine could not be loaded; using illustrated fallback.");
+});
