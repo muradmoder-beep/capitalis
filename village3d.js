@@ -93,7 +93,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       for(let z=0;z<=8;z++){const pz=(z-4)*1.48;gridPoints.push(new THREE.Vector3(-7.4,.012,pz),new THREE.Vector3(7.4,.012,pz));}
       const tileGridGeometry=new THREE.BufferGeometry().setFromPoints(gridPoints);
       const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.22}));
-      world.add(tileGrid);
+      world.add(tileGrid);\n      tileGrid.visible=document.body.classList.contains("edit-mode");\n      const editModeObserver=new MutationObserver(()=>{tileGrid.visible=document.body.classList.contains("edit-mode");});\n      editModeObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
       // Stone path leading to the town hall.
       for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.55),materials.stone);stone.position.set((i-3)*.95,.035,3.6);stone.rotation.y=(i%2-.5)*.12;stone.receiveShadow=true;world.add(stone);}
       // Decorative trees and rocks around the village edge.
