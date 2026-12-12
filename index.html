@@ -58,6 +58,11 @@
           <button id="finishBattle" class="primary-button hidden">ЗАВЕРШИТЬ БОЙ</button>
           <p id="battleResult" class="battle-result"></p>
         </div>
+        <div class="queue-card battle-history-card">
+          <div class="section-title"><h2>Лига и журнал боёв</h2><button id="refreshBattleHistory" class="action-button">ОБНОВИТЬ</button></div>
+          <p id="leagueInfo" class="note">Загружаем лигу...</p>
+          <div id="battleHistory" class="queue-empty">История боёв появится здесь.</div>
+        </div>
       </section>
 
       <section id="tasksScreen" class="screen">
@@ -76,6 +81,6 @@
     </nav>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="game.js?v=20261212-3"></script>
+  <script src="game.js?v=20261212-4"></script>
 </body>
 </html>
