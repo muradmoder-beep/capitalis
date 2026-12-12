@@ -906,3 +906,9 @@ body.edit-mode #villageScreen .village-grid>.building{
 body.edit-mode #villageScreen .village-grid>.building>.building-art,
 body.edit-mode #villageScreen .village-grid>.building>.building-label{pointer-events:none!important}
 body.edit-mode #villageScreen .village-grid .placement-preview{pointer-events:none!important}
+
+
+/* Project building hit targets onto the 3D camera view; restore grid layout in edit/shop modes. */
+body:not(.edit-mode):not(.shop-open) #villageScreen .village-frame #villageGrid>.building{position:absolute!important;}
+body.edit-mode #villageScreen .village-frame #villageGrid>.building,
+body.shop-open #villageScreen .village-frame #villageGrid>.building{position:relative!important;}
