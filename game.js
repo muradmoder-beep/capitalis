@@ -1,0 +1,148 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const defaults = {
+    gold:500, elixir:500, gems:50, trophies:0, level:1, builders:1,
+    buildings:[
+      {id:1,type:"townhall",name:"Ратуша",icon:"🏰",level:1,x:2,y:1,desc:"Сердце деревни"},
+      {id:2,type:"goldmine",name:"Золотая шахта",icon:"⛏️",level:1,x:0,y:0,desc:"Добывает золото"},
+      {id:3,type:"elixir",name:"Сборщик эликсира",icon:"🧪",level:1,x:4,y:0,desc:"Добывает эликсир"},
+      {id:4,type:"barracks",name:"Казарма",icon:"🛖",level:1,x:1,y:2,desc:"Обучает войска"},
+      {id:5,type:"cannon",name:"Пушка",icon:"💣",level:1,x:3,y:2,desc:"Защищает деревню"},
+      {id:6,type:"goldstorage",name:"Хранилище золота",icon:"🪙",level:1,x:0,y:3,desc:"Хранит золото"},
+      {id:7,type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",level:1,x:4,y:3,desc:"Хранит эликсир"}
+    ],
+    selected:1, trained:0, queue:[], tasks:{build:false,train:false,battle:false}, shieldUntil:0
+  };
+  let state;
+  try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
+  if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
+  let prepInterval = null, toastTimeout = null;
+
+  const catalog = [
+    {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото"},
+    {type:"elixir",name:"Сборщик эликсира",icon:"🧪",cost:150,currency:"gold",desc:"Добывает эликсир"},
+    {type:"barracks",name:"Казарма",icon:"🛖",cost:200,currency:"gold",desc:"Обучает войска"},
+    {type:"cannon",name:"Пушка",icon:"💣",cost:250,currency:"gold",desc:"Защищает деревню"},
+    {type:"goldstorage",name:"Хранилище золота",icon:"🪙",cost:200,currency:"elixir",desc:"Хранит золото"},
+    {type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",cost:200,currency:"gold",desc:"Хранит эликсир"},
+    {type:"wall",name:"Стена",icon:"🧱",cost:50,currency:"gold",desc:"Укрепляет оборону"}
+  ];
+  const save = () => { try { localStorage.setItem("crashbash-save", JSON.stringify(state)); } catch {} };
+  const money = n => Math.floor(n).toLocaleString("ru-RU");
+  const costFor = b => Math.round((b.level || 1) * 100 + 50);
+  function toast(message) {
+    $("toast").textContent = message; $("toast").classList.add("show");
+    clearTimeout(toastTimeout); toastTimeout = setTimeout(() => $("toast").classList.remove("show"), 1900);
+  }
+  function renderResources() {
+    $("gold").textContent=money(state.gold); $("elixir").textContent=money(state.elixir);
+    $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
+    $("builders").textContent=state.builders+"/1"; $("trophies").textContent=state.trophies;
+    $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
+  }
+  function renderVillage() {
+    const grid=$("villageGrid"); grid.innerHTML="";
+    for(let y=0;y<4;y++) for(let x=0;x<5;x++) {
+      const b=state.buildings.find(v=>v.x===x&&v.y===y);
+      const cell=document.createElement("div"); cell.className="plot"+(b?" occupied":" empty");
+      if(b) {
+        const btn=document.createElement("button"); btn.className="building"+(b.id===state.selected?" selected":"");
+        btn.innerHTML='<span class="emoji"></span><span class="building-label"></span><span class="lvl"></span>';
+        btn.querySelector(".emoji").textContent=b.icon; btn.querySelector(".building-label").textContent=b.name;
+        btn.querySelector(".lvl").textContent="УР. "+b.level;
+        btn.setAttribute("aria-label",b.name+" уровень "+b.level);
+        btn.addEventListener("click",()=>{state.selected=b.id;save();renderVillage();renderSelected();});
+        cell.appendChild(btn);
+      } else {
+        cell.addEventListener("click",()=>toast("Выбери постройку в разделе «Строительство»"));
+      }
+      grid.appendChild(cell);
+    }
+    renderSelected();
+  }
+  function renderSelected() {
+    const b=state.buildings.find(v=>v.id===state.selected)||state.buildings[0]; if(!b)return;
+    $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
+    $("selectedLevel").textContent="Уровень "+b.level+" · "+b.desc;
+    const cost=costFor(b), currency=b.type==="townhall"?"gold":"gold";
+    $("upgradeButton").textContent="⬆ "+money(cost)+" 🪙";
+    $("upgradeButton").disabled=state.gold<cost;
+    $("upgradeButton").onclick=()=>{
+      if(state.gold<cost){toast("Недостаточно золота");return;}
+      state.gold-=cost;b.level++;state.level=Math.max(state.level,Math.floor((state.buildings.reduce((a,v)=>a+v.level,0)-5)/3)+1);
+      state.tasks.build=true;save();renderAll();toast(b.name+" улучшена!");
+    };
+  }
+  function renderBuildList() {
+    const el=$("buildList");el.innerHTML="";
+    catalog.forEach(item=>{
+      const count=state.buildings.filter(b=>b.type===item.type).length;
+      const btn=document.createElement("button");btn.className="build-card";
+      btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
+      btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
+      btn.querySelector("small").textContent=(count?"Есть: "+count+" · ":"")+"Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
+      btn.addEventListener("click",()=>placeBuilding(item));el.appendChild(btn);
+    });
+  }
+  function placeBuilding(item) {
+    if(state.buildings.some(b=>b.type===item.type&&item.type==="wall"&&b.level<0)){toast("");return;}
+    if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}
+    const spot=[];for(let y=0;y<4;y++)for(let x=0;x<5;x++)if(!state.buildings.some(b=>b.x===x&&b.y===y))spot.push({x,y});
+    if(!spot.length){toast("В деревне пока нет свободного места");return;}
+    state[item.currency]-=item.cost;
+    const p=spot[Math.floor(spot.length/2)];
+    const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x:p.x,y:p.y,desc:item.desc};
+    state.buildings.push(b);state.selected=b.id;save();renderAll();toast(item.name+" построена!");
+  }
+  function renderQueue() {
+    $("campCount").textContent=state.trained+" / 20";$("armyCount").textContent=state.trained+" войск";
+    const q=$("trainingQueue");q.innerHTML="";
+    if(!state.queue.length){q.className="queue-empty";q.textContent=state.trained?"Все бойцы готовы к бою.":"Пока никого нет в очереди.";return;}
+    q.className="";
+    state.queue.forEach((unit,i)=>{const row=document.createElement("div");row.className="queue-unit";row.innerHTML="<span>🪖 Боец "+(i+1)+"</span><b>"+Math.max(0,Math.ceil((unit.doneAt-Date.now())/1000))+" сек.</b>";q.appendChild(row);});
+  }
+  function train() {
+    if(!state.buildings.some(b=>b.type==="barracks")){toast("Сначала построй казарму");return;}
+    if(state.trained+state.queue.length>=20){toast("Лагерь заполнен");return;}
+    if(state.elixir<50){toast("Недостаточно эликсира");return;}
+    state.elixir-=50;state.queue.push({doneAt:Date.now()+10000});save();renderAll();toast("Боец добавлен в очередь");
+  }
+  function tick() {
+    const now=Date.now();let changed=false;
+    state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;changed=true;return false;}return true;});
+    const last=Number(state.lastTick||now), elapsed=Math.min(3600,(now-last)/1000);
+    if(elapsed>0){state.buildings.forEach(b=>{if(b.type==="goldmine")state.gold+=elapsed*0.5*b.level;if(b.type==="elixir")state.elixir+=elapsed*0.5*b.level;});state.lastTick=now;changed=true;}
+    if(changed){save();renderResources();renderQueue();}
+  }
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
+  }
+  document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>showScreen(btn.dataset.screen)));
+  $("trainButton").addEventListener("click",train);
+  $("findBattle").addEventListener("click",()=>{
+    if(state.trained<1){toast("Сначала обучи хотя бы одного бойца");return;}
+    $("battlePrep").classList.remove("hidden");let left=15;$("prepTimer").textContent=left;
+    clearInterval(prepInterval);prepInterval=setInterval(()=>{left--; $("prepTimer").textContent=left;if(left<=0){clearInterval(prepInterval);$("prepTimer").textContent="ГОТОВО";}},1000);
+  });
+  $("startBattle").addEventListener("click",()=>{
+    if(state.trained<1){toast("Нет войск для атаки");return;}
+    clearInterval(prepInterval);const loot=Math.min(100+state.trained*20,Math.floor(state.gold*.25)+100);
+    state.gold+=loot;state.trophies+=5;state.trained=Math.max(0,state.trained-1);
+    state.tasks.battle=true;state.shieldUntil=Date.now()+3*60*60*1000;
+    $("battlePrep").classList.add("hidden");save();renderAll();toast("Победа! Добыча: "+loot+" золота · +5 трофеев");
+  });
+  document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>toast("Кристаллы и покупки подключим на следующем этапе.")));
+  function renderTasks(){
+    $("taskBuildStatus").textContent=state.tasks.build?"1/1 ✓":"0/1";
+    $("taskTrainStatus").textContent=state.tasks.train?"1/1 ✓":"0/1";
+    $("taskBattleStatus").textContent=state.tasks.battle?"1/1 ✓":"0/1";
+  }
+  const oldTrain=state.tasks.train;
+  function renderAll(){renderResources();renderVillage();renderBuildList();renderQueue();renderTasks();}
+  const originalTrain=train;
+  $("trainButton").removeEventListener("click",originalTrain);
+  $("trainButton").addEventListener("click",()=>{train();if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
+  if(window.Telegram&&window.Telegram.WebApp){try{Telegram.WebApp.ready();Telegram.WebApp.expand();Telegram.WebApp.setHeaderColor("#17251d");Telegram.WebApp.setBackgroundColor("#111a16");}catch(e){}}
+  state.lastTick=state.lastTick||Date.now();renderAll();setInterval(tick,1000);
+})();
