@@ -309,7 +309,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         borderRock(x+1,-17.2,.8);borderRock(x-1,17.2,.85);
       }
       syncBuildings();resize();
-      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
+      const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["data-grid-x","data-grid-y"]});
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
       setupMapGestures();
       const resumeIfActive=()=>{if(shouldRender()&&!raf){lastFrameAt=0;animate();}else if(!shouldRender()&&raf){cancelAnimationFrame(raf);raf=0;}};
