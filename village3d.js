@@ -491,7 +491,6 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function updateBuildingHitTargets(){
     if(!camera||!grid||!frame)return;
     const editing=document.body.classList.contains("edit-mode")||document.body.classList.contains("shop-open");
-    const gridRect=grid.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
     if(editing){
       if(grid.dataset.projectedHitTargets==="1"){
         grid.style.transform="";
@@ -505,6 +504,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       return;
     }
     grid.style.transform="none";
+    const gridRect=grid.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
     grid.dataset.projectedHitTargets="1";
     for(const btn of grid.querySelectorAll(".building")){
       const obj=objects.get(btn.dataset.buildingId);if(!obj)continue;
