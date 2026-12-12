@@ -68,7 +68,7 @@
     $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
     const busyBuilders=state.buildings.filter(b=>b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)>Date.now()).length;
     const builderText=Math.max(0,1-busyBuilders)+"/1";
-    $("builders").textContent=builderText; $("trophies").textContent=state.trophies;
+    const legacyBuilders=$("builders");if(legacyBuilders)legacyBuilders.textContent=builderText; $("trophies").textContent=state.trophies;
     const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
     setText("villageBuilders",builderText);
     const shieldText=state.shieldUntil>Date.now()?Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч.":"Нет щита";
