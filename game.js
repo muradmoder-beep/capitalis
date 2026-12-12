@@ -52,34 +52,74 @@
     $("builders").textContent=state.builders+"/1"; $("trophies").textContent=state.trophies;
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
+  const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1]};
+  const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
+  function fitsBuilding(x,y,w,h,ignoreId=null){
+    if(x<0||y<0||x+w>10||y+h>8)return false;
+    return !state.buildings.some(other=>{
+      if(ignoreId!==null&&String(other.id)===String(ignoreId))return false;
+      const [ow,oh]=footprint(other),ox=Number(other.x)||0,oy=Number(other.y)||0;
+      return x<ox+ow&&x+w>ox&&y<oy+oh&&y+h>oy;
+    });
+  }
+  function normalizeBuildingLayout(){
+    state.buildings.forEach((b,index)=>{
+      const [w,h]=footprint(b),x=Number(b.x)||0,y=Number(b.y)||0;
+      const prior=state.buildings.slice(0,index);
+      const overlaps=prior.some(o=>{const [ow,oh]=footprint(o),ox=Number(o.x)||0,oy=Number(o.y)||0;return x<ox+ow&&x+w>ox&&y<oy+oh&&y+h>oy;});
+      if(!overlaps&&fitsBuilding(x,y,w,h,b.id))return;
+      outer: for(let yy=0;yy<=8-h;yy++)for(let xx=0;xx<=10-w;xx++){
+        if(fitsBuilding(xx,yy,w,h,b.id)){b.x=xx;b.y=yy;break outer;}
+      }
+    });
+  }
+  function buildingArtwork(type){
+    const roofs={townhall:"#b94d35",goldmine:"#a77a42",elixir:"#8c55c6",barracks:"#b98a4e",cannon:"#66717a",goldstorage:"#b58b42",elixirstorage:"#9853bb",wall:"#8d8c78"};
+    const roof=roofs[type]||"#9a8050";
+    if(type==="cannon")return '<svg viewBox="0 0 120 100" aria-hidden="true"><ellipse cx="60" cy="87" rx="49" ry="9" fill="#17261a" opacity=".35"/><path d="M17 61 60 39 103 61 60 84Z" fill="#8d8c78" stroke="#514e45" stroke-width="4"/><path d="M28 58 60 42 92 58 60 75Z" fill="#bac0b5"/><path d="M49 48 69 37 102 20 110 32 75 55Z" fill="#4a5359" stroke="#252c30" stroke-width="5"/><path d="M95 20 111 13 117 25 103 33Z" fill="#222b30"/><circle cx="60" cy="59" r="13" fill="#515d62" stroke="#303b40" stroke-width="4"/></svg>';
+    if(type==="wall")return '<svg viewBox="0 0 120 100" aria-hidden="true"><path d="M14 43 60 19 106 43 60 68Z" fill="#c0b9a1" stroke="#716d5d" stroke-width="4"/><path d="M14 43v28l46 24V68Z" fill="#777768" stroke="#514f45" stroke-width="4"/><path d="M60 68v27l46-24V43Z" fill="#97917b" stroke="#514f45" stroke-width="4"/><path d="M31 51v24M48 60v24M77 60v24M93 51v24" stroke="#d7d0b8" stroke-width="4"/></svg>';
+    const base='<ellipse cx="60" cy="88" rx="49" ry="9" fill="#17261a" opacity=".34"/><path d="M12 52 60 27 108 52 60 79Z" fill="#806b4e" stroke="#4d4234" stroke-width="4"/><path d="M20 50 60 29 100 50 60 72Z" fill="#d0b17a"/>';
+    if(type==="townhall")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M27 48V21h22v27M71 48V21h22v27" fill="#c5a77a" stroke="#705337" stroke-width="4"/><path d="M23 22 38 5 53 22M67 22 82 5 97 22" fill="'+roof+'" stroke="#71372d" stroke-width="4"/><path d="M39 54V35h42v35H39Z" fill="#e1c28a" stroke="#735338" stroke-width="4"/><path d="M51 70V52q9-14 18 0v18" fill="#4d3527"/><path d="M57 35V17h7v18" fill="#f3d37d"/></svg>';
+    if(type==="barracks")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M27 55V34h66v35H27Z" fill="#bd9862" stroke="#654b31" stroke-width="4"/><path d="M19 36 60 8 101 36Z" fill="'+roof+'" stroke="#714b2d" stroke-width="4"/><path d="M49 69V48q11-17 22 0v21Z" fill="#483329"/><path d="M34 42h14v12H34zM73 42h14v12H73z" fill="#91b9c3" stroke="#61472e" stroke-width="3"/></svg>';
+    if(type==="goldmine"||type==="elixir")return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M31 58V35h58v34H31Z" fill="#9d805b" stroke="#5d4834" stroke-width="4"/><path d="M25 36 60 12 95 36Z" fill="'+roof+'" stroke="#61462e" stroke-width="4"/><path d="M45 69V47h30v22Z" fill="#44352a"/><path d="M53 51h14v18H53Z" fill="'+(type==="elixir"?"#a8e7ff":"#e7bd53")+'"/><path d="M23 77h74" stroke="#6b5338" stroke-width="5"/>'+(type==="elixir"?'<path d="M87 16q-12 14 0 19q12-5 0-19Z" fill="#8df2e0"/>':'<circle cx="90" cy="21" r="8" fill="#f3d16f"/>')+'</svg>';
+    const barrel=type==="elixirstorage";
+    return '<svg viewBox="0 0 120 100" aria-hidden="true">'+base+'<path d="M36 34q24-17 48 0v34q-24 17-48 0Z" fill="'+(barrel?"#a45ac5":"#b98a43")+'" stroke="#5d4834" stroke-width="4"/><path d="M36 42q24 13 48 0M36 59q24 13 48 0" fill="none" stroke="'+(barrel?"#e1aaff":"#f2d18a")+'" stroke-width="4"/><ellipse cx="60" cy="34" rx="24" ry="9" fill="'+(barrel?"#d18df0":"#e5bf69")+'" stroke="#5d4834" stroke-width="4"/><path d="M48 30h24" stroke="#fff1c4" stroke-width="3"/></svg>';
+  }
   function renderVillage() {
     const grid=$("villageGrid"); grid.innerHTML="";
     grid.style.gridTemplateColumns="repeat(10,minmax(0,1fr))";
     grid.style.gridTemplateRows="repeat(8,minmax(0,1fr))";
-    for(let y=0;y<8;y++) for(let x=0;x<10;x++) {
-      const b=state.buildings.find(v=>Number(v.x)===x&&Number(v.y)===y);
-      const cell=document.createElement("div"); cell.className="plot"+(b?" occupied":" empty");
-      cell.dataset.x=String(x);cell.dataset.y=String(y);
-      if(b) {
-        const btn=document.createElement("button"); btn.className="building"+(b.id===state.selected?" selected":"");
-        btn.innerHTML='<span class="emoji"></span><span class="building-label"></span><span class="lvl"></span>';
-        btn.querySelector(".emoji").textContent=b.icon; btn.querySelector(".building-label").textContent=b.name;
-        btn.querySelector(".lvl").textContent="УР. "+b.level;
-        btn.setAttribute("aria-label",b.name+" уровень "+b.level);
-        btn.addEventListener("click",()=>{state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();});
-        cell.appendChild(btn);
-      } else {
+    normalizeBuildingLayout();
+    const occupied=new Set();
+    state.buildings.forEach(b=>{const [w,h]=footprint(b);for(let yy=Number(b.y);yy<Number(b.y)+h;yy++)for(let xx=Number(b.x);xx<Number(b.x)+w;xx++)occupied.add(xx+","+yy);});
+    for(let y=0;y<8;y++)for(let x=0;x<10;x++){
+      const cell=document.createElement("button");cell.type="button";cell.className="plot"+(occupied.has(x+","+y)?" occupied":" empty");
+      cell.style.gridColumn=String(x+1);cell.style.gridRow=String(y+1);cell.dataset.x=String(x);cell.dataset.y=String(y);
+      if(!occupied.has(x+","+y)){
+        cell.setAttribute("aria-label","Свободная клетка "+(x+1)+", "+(y+1));
         cell.addEventListener("click",()=>{
-          const x=Number(cell.dataset.x),y=Number(cell.dataset.y);
-          if(state.buildings.some(v=>Number(v.x)===x&&Number(v.y)===y))return;
           if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
           const moving=state.buildings.find(v=>String(v.id)===String(state.selected));
           if(!moving){toast("Сначала выбери здание");return;}
+          const [w,h]=footprint(moving);
+          if(!fitsBuilding(x,y,w,h,moving.id)){toast("Здесь недостаточно свободного места");return;}
           moving.x=x;moving.y=y;save();renderAll();toast(moving.name+" перемещена!");
         });
-      }
+      }else cell.disabled=true;
       grid.appendChild(cell);
     }
+    state.buildings.forEach(b=>{
+      const [w,h]=footprint(b),btn=document.createElement("button");
+      btn.type="button";btn.className="building"+(String(b.id)===String(state.selected)?" selected":"");
+      btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
+      btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
+      btn.querySelector(".building-art").innerHTML=buildingArtwork(b.type);
+      btn.querySelector(".building-label").textContent=b.name;
+      btn.querySelector(".lvl").textContent="УР. "+b.level;
+      btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
+      btn.addEventListener("click",()=>{state.selected=b.id;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();});
+      grid.appendChild(btn);
+    });
     renderSelected();
   }
   function renderSelected() {
@@ -103,12 +143,12 @@
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
       btn.querySelector("small").textContent=(count?"Есть: "+count+" · ":"")+"Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
-      btn.addEventListener("click",()=>{if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Теперь нажми на свободную клетку деревни");});el.appendChild(btn);
+      btn.addEventListener("click",()=>{if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
     });
   }
   function placeBuilding(item,x,y) {
     if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}
-    if(state.buildings.some(b=>Number(b.x)===x&&Number(b.y)===y)){toast("Эта клетка занята");return;}
+    const [w,h]=footprint(item);if(!fitsBuilding(x,y,w,h)){toast("Здание не помещается: нужно "+w+"×"+h+" свободных клеток");return;}
     state[item.currency]-=item.cost;
     const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
     state.buildings.push(b);state.selected=b.id;pendingBuild=null;save();renderAll();toast(item.name+" построена!");
