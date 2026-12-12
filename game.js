@@ -27,7 +27,14 @@
     {type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",cost:200,currency:"gold",desc:"Хранит эликсир"},
     {type:"wall",name:"Стена",icon:"🧱",cost:50,currency:"gold",desc:"Укрепляет оборону"}
   ];
-  const save = () => { try { localStorage.setItem("crashbash-save", JSON.stringify(state)); } catch {} };
+  let cloudSaveTimer = null, telegramInitData = "", telegramAuthReady = false;
+  const saveLocal = () => { try { localStorage.setItem("crashbash-save", JSON.stringify(state)); } catch {} };
+  const save = () => {
+    saveLocal();
+    if (!telegramAuthReady || !telegramInitData) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(saveVillageToServer, 2500);
+  };
   const money = n => Math.floor(n).toLocaleString("ru-RU");
   const costFor = b => Math.round((b.level || 1) * 100 + 50);
   function toast(message) {
@@ -171,12 +178,38 @@
       state.trophies = Number(data.village.trophies ?? state.trophies);
       state.shieldUntil = data.village.shield_until ? new Date(data.village.shield_until).getTime() : 0;
       state.telegramPlayer = data.player;
-      save();
+      telegramInitData = initData;
+      telegramAuthReady = true;
+      saveLocal();
       renderAll();
       toast("Аккаунт подключён");
     } catch(error) {
       console.error("CRASH BASH auth network error:", error);
       toast("Нет связи с сервером. Повтори запуск позже.");
+    }
+  }
+  async function saveVillageToServer(){
+    if(!telegramAuthReady || !telegramInitData) return;
+    const payload = {
+      action:"save", initData:telegramInitData,
+      village:{
+        gold:Math.max(0,Math.floor(Number(state.gold)||0)),
+        elixir:Math.max(0,Math.floor(Number(state.elixir)||0)),
+        gems:Math.max(0,Math.floor(Number(state.gems)||0)),
+        trophies:Math.max(0,Math.floor(Number(state.trophies)||0)),
+        shield_until:state.shieldUntil>Date.now()?new Date(state.shieldUntil).toISOString():null
+      }
+    };
+    try {
+      const res = await fetch(TELEGRAM_AUTH_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok || !data.ok){
+        console.error("CRASH BASH save:",res.status,data.error||"save failed",data.details||"");
+        toast("Не удалось сохранить прогресс"); return;
+      }
+    } catch(error) {
+      console.error("CRASH BASH save network error:",error);
+      toast("Нет связи: прогресс пока сохранён на телефоне");
     }
   }
   state.lastTick=state.lastTick||Date.now();renderAll();setInterval(tick,1000);authenticateTelegram();
