@@ -809,7 +809,14 @@
     $("taskTrainStatus").textContent=state.tasks.train?"1/1 ✓":"0/1";
     $("taskBattleStatus").textContent=state.tasks.battle?"1/1 ✓":"0/1";
   }
-  function renderAll(){renderResources();renderVillage();renderBuildList();renderQueue();renderTasks();}
+  const GameUI={
+    renderVillage(){renderVillage();},
+    renderArmy(){renderQueue();},
+    renderResources(){renderResources();},
+    renderProgress(){renderTasks();},
+    renderAll(){this.renderResources();this.renderVillage();renderBuildList();this.renderArmy();this.renderProgress();}
+  };
+  function renderAll(){GameUI.renderAll();}
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const fullscreenButton = $("fullscreenButton");
