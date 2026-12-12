@@ -67,8 +67,12 @@
     $("gold").textContent=money(state.gold); $("elixir").textContent=money(state.elixir);
     $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
     const busyBuilders=state.buildings.filter(b=>b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)>Date.now()).length;
-    $("builders").textContent=Math.max(0,1-busyBuilders)+"/1"; $("trophies").textContent=state.trophies;
+    const builderText=Math.max(0,1-busyBuilders)+"/1";
+    $("builders").textContent=builderText; $("trophies").textContent=state.trophies;
     const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+    setText("villageBuilders",builderText);
+    const shieldText=state.shieldUntil>Date.now()?Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч.":"Нет щита";
+    setText("villageShield",shieldText);
     setText("villagePlayerLevel",state.level);setText("villageTrophies",money(state.trophies));
     const playerName=document.querySelector(".village-player-card .player-meta>b");if(playerName)playerName.textContent=state.playerName;
     setText("hudGold",money(state.gold));setText("hudElixir",money(state.elixir));setText("hudGems",money(state.gems));
