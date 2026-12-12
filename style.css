@@ -554,3 +554,33 @@ body{padding:0}
 .bottom-nav{display:none!important}.map-label{display:none!important}
 }
 @media (orientation:landscape) and (max-height:480px){.village-player-card{top:calc(var(--cb-tg-top) + 5px);transform:scale(.88);transform-origin:top left}.village-trophy-card{top:calc(var(--cb-tg-top) + 51px);transform:scale(.88);transform-origin:top left}.village-world-nav{left:calc(var(--cb-tg-left) + 8px);gap:5px}.village-world-nav button{width:67px;min-height:45px}.village-bottom-actions{bottom:calc(var(--cb-tg-bottom) + 7px);gap:4px}.village-bottom-actions button{min-width:65px;min-height:40px}.selected-panel{bottom:calc(var(--cb-tg-bottom) + 7px)!important;width:min(225px,27vw)!important}}
+
+/* CRASH BASH HUD spacing correction */
+@media (orientation:landscape){
+  /* The legacy resource bar caused a duplicate stack in the upper corners. */
+  .resources.village-resources{display:none!important}
+  .village-resource-strip{position:absolute;top:calc(var(--cb-tg-top) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:6px;width:min(330px,34vw);padding:4px 6px;border:1px solid #d6c17b99;border-radius:12px;background:#17271fee;box-shadow:0 3px 9px #0007;pointer-events:none}
+  .village-resource-strip>div{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:3px 5px;border-radius:8px;background:#ffffff0b}
+  .village-resource-strip span{font-size:15px}.village-resource-strip b{font-size:10px;color:#fff0c2;font-variant-numeric:tabular-nums}
+  .village-player-card{left:calc(var(--cb-tg-left) + 12px);top:calc(var(--cb-tg-top) + 10px);min-width:120px}
+  .village-trophy-card{left:calc(var(--cb-tg-left) + 12px);top:calc(var(--cb-tg-top) + 60px);min-width:120px}
+  .village-top-actions{right:calc(var(--cb-tg-right) + 12px);top:calc(var(--cb-tg-top) + 10px);gap:6px}
+  .village-top-actions button{width:36px;height:36px}
+  .village-world-nav{left:calc(var(--cb-tg-left) + 12px);top:50%;transform:translateY(-42%);gap:6px}
+  .village-world-nav button{width:70px;min-height:48px}
+  .village-bottom-actions{right:calc(var(--cb-tg-right) + 12px);bottom:calc(var(--cb-tg-bottom) + 12px);gap:6px}
+  .village-bottom-actions button{min-width:70px;min-height:44px;padding:4px 6px}
+  .selected-panel{display:none!important}
+  .selected-panel.is-visible{display:flex!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .village-resource-strip{top:calc(var(--cb-tg-top) + 5px);width:min(290px,32vw);padding:3px 4px}
+  .village-resource-strip span{font-size:13px}.village-resource-strip b{font-size:9px}
+  .village-player-card{top:calc(var(--cb-tg-top) + 5px);transform:scale(.84);transform-origin:top left}
+  .village-trophy-card{top:calc(var(--cb-tg-top) + 46px);transform:scale(.84);transform-origin:top left}
+  .village-top-actions{top:calc(var(--cb-tg-top) + 5px)}
+  .village-world-nav{left:calc(var(--cb-tg-left) + 8px);gap:4px}
+  .village-world-nav button{width:62px;min-height:42px}
+  .village-bottom-actions{bottom:calc(var(--cb-tg-bottom) + 7px);gap:4px}
+  .village-bottom-actions button{min-width:62px;min-height:38px}
+}
