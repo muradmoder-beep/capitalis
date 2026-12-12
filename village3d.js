@@ -163,7 +163,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function setupMapGestures(){
     frame.style.touchAction="none";
-    const ignored=el=>!!el.closest("button,a,input,.village-quick-actions,.bottom-nav,.resources,.topbar");
+    const ignored=el=>!!el.closest(".village-quick-actions");
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     let lastMoveTime=0,velocityX=0,velocityZ=0,inertiaFrame=0;
     const clampView=()=>{
@@ -190,7 +190,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       if(e.pointerType==="mouse"&&e.button!==0)return;
       stopInertia();
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      try{frame.setPointerCapture(e.pointerId);}catch(_){}
+      try{(e.target.closest(".building,.plot")||frame).setPointerCapture(e.pointerId);}catch(_){}
       if(pointers.size===1){
         const now=Date.now();
         if(now-lastTap<330&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<30){
