@@ -58,7 +58,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.55,12),materials.metal)).position.y=.48;
       const tube=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,1.25,12),materials.dark);
       tube.position.set(0,1.2,-.12);tube.rotation.x=-.48;g.add(tube);
-      g.add(new THREE.Mesh(new THREE.TorusGeometry(.26,.06,8,14)).position.set(0,1.68,-.35));
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.26,.06,8,14),materials.metal);rim.position.set(0,1.68,-.35);g.add(rim);
     }else if(type==="armycamp"){
       const tent=new THREE.Mesh(new THREE.ConeGeometry(Math.min(W,D)*.58,2.15,4),materials.redRoof);
       tent.position.y=1.15;tent.rotation.y=Math.PI/4;tent.castShadow=true;g.add(tent);
