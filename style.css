@@ -835,3 +835,7 @@ body.reduced-effects *{animation-duration:.01ms!important;transition-duration:.0
 
 @keyframes buildingUpgradePulse{0%,100%{filter:drop-shadow(0 0 0 #f7d77b00)}35%{filter:drop-shadow(0 0 12px #f7d77b);transform:translateY(-3px) scale(1.035)}70%{filter:drop-shadow(0 0 5px #f7d77b)}}.building.upgrade-complete{animation:buildingUpgradePulse .85s ease-out 2}
 @media(prefers-reduced-motion:reduce){.building.upgrade-complete{animation:none!important}}
+
+/* Clash-style village feedback: transform/opacity only, GPU-friendly */
+.building{transition:filter .16s ease,transform .16s ease}.building:active{transform:scale(.96)}.building.selected{filter:drop-shadow(0 0 7px #ffe27b88)}.building.upgrade-complete{will-change:filter,transform}.building.spawn-feedback{animation:villageBuildingSpawn .34s cubic-bezier(.2,.8,.2,1) both}@keyframes villageBuildingSpawn{0%{opacity:0;transform:scale(.72) translateY(8px)}75%{opacity:1;transform:scale(1.04) translateY(-2px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@media(prefers-reduced-motion:reduce){.building,.building:active{transition:none!important;transform:none!important}.building.spawn-feedback{animation:none!important}}
