@@ -494,3 +494,8 @@ body{padding:0}
 .village-grid .building{backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
 .village-grid .building.selected .building-label{box-shadow:0 3px 10px #0009,0 0 0 1px #f7df9a88}
 .village-grid .building-label{filter:drop-shadow(0 2px 3px #0009)}
+/* Clash-style village readability: names appear only on the selected building. */
+.village-grid .building-label{opacity:0!important;pointer-events:none!important;transition:opacity .16s ease,transform .16s ease}
+.village-grid .building.selected .building-label{opacity:1!important;transform:translateY(0)!important}
+.village-grid .building .lvl{box-shadow:0 2px 5px #0008}
+.village-grid .building.selected{filter:drop-shadow(0 4px 5px #142114aa)}
