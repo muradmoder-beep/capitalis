@@ -16,6 +16,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
   let animatedObjects=[];
+  const windObjects=[];
   let sunLight=null;
   const clock=new THREE.Clock();
   const palette={
@@ -41,7 +42,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     g.add(box(.22,.85,.22,materials.wood,0,.42,0));
     const a=new THREE.Mesh(new THREE.IcosahedronGeometry(.63,1),materials.leaf);a.position.y=1.15;a.scale.set(1,1.1,1);a.castShadow=true;g.add(a);
     const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,1),materials.leaf2);b.position.set(.28,1.48,.04);b.castShadow=true;g.add(b);
-    world.add(g);return g;
+    g.userData.windPhase=(x*12.7+z*4.3)%6.28;g.userData.windStrength=.012+(Math.abs(x+z)%5)*.002;
+    windObjects.push(g);world.add(g);return g;
   }
   function makeLevelBadge(level){
     const badgeCanvas=document.createElement("canvas");
@@ -467,6 +469,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
   }
   function updateAmbientAnimations(t,now){
+    if(!reducedMotion){for(let i=0;i<windObjects.length;i++){const tree=windObjects[i];tree.rotation.z=Math.sin(t*.72+tree.userData.windPhase)*tree.userData.windStrength;}}
     const showLevels=view.zoom>=1.35;
     for(let i=0;i<animatedObjects.length;i++){
       const obj=animatedObjects[i],data=obj.userData;
