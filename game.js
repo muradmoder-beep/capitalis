@@ -20,6 +20,7 @@
   let toastTimeout = null;
   const MAP_WIDTH=24, MAP_HEIGHT=20;
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
+  let pressToMove=null, moveLongPressTimer=null;
   let hasBuildingSelection=false;
 
   const catalog = [
@@ -130,44 +131,94 @@
     renderSelected();
     renderBuildList();
   }
+  function startBuildingDrag(b,btn,grid,e){
+    const rect=grid.getBoundingClientRect(),buildingRect=btn.getBoundingClientRect();
+    const cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
+    const offsetX=Math.max(0,Math.min(footprint(b)[0]-1,Math.floor((e.clientX-buildingRect.left)/Math.max(1,buildingRect.width)*footprint(b)[0])));
+    const offsetY=Math.max(0,Math.min(footprint(b)[1]-1,Math.floor((e.clientY-buildingRect.top)/Math.max(1,buildingRect.height)*footprint(b)[1])));
+    const preview=document.createElement("div");
+    preview.className="placement-preview";
+    grid.appendChild(preview);
+    draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),valid:true,btn,building:b,grid,preview,offsetX,offsetY};
+    btn.classList.add("dragging");
+    try{grid.setPointerCapture(e.pointerId);}catch(_){}
+    updateBuildingDrag(e);
+  }
+  function updateBuildingDrag(e){
+    const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
+    const rect=drag.grid.getBoundingClientRect();
+    const cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
+    const [w,h]=footprint(drag.building);
+    const rawX=Math.floor((e.clientX-rect.left)/cellW)-drag.offsetX;
+    const rawY=Math.floor((e.clientY-rect.top)/cellH)-drag.offsetY;
+    if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>4)drag.moved=true;
+    drag.x=rawX;drag.y=rawY;
+    drag.valid=rawX>=0&&rawY>=0&&rawX+w<=MAP_WIDTH&&rawY+h<=MAP_HEIGHT&&fitsBuilding(rawX,rawY,w,h,drag.id);
+    const showX=Math.max(0,Math.min(MAP_WIDTH-w,rawX)),showY=Math.max(0,Math.min(MAP_HEIGHT-h,rawY));
+    drag.btn.style.gridColumn=(showX+1)+" / span "+w;
+    drag.btn.style.gridRow=(showY+1)+" / span "+h;
+    drag.btn.dataset.gridX=String(showX);drag.btn.dataset.gridY=String(showY);
+    drag.preview.style.gridColumn=(showX+1)+" / span "+w;
+    drag.preview.style.gridRow=(showY+1)+" / span "+h;
+    drag.preview.classList.toggle("valid",drag.valid);
+    drag.preview.classList.toggle("invalid",!drag.valid);
+    drag.btn.classList.toggle("dragging-valid",drag.valid);
+    drag.btn.classList.toggle("dragging-invalid",!drag.valid);
+    e.preventDefault();
+  }
+  function finishBuildingDrag(e,cancelled=false){
+    const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
+    draggedBuilding=null;
+    drag.preview?.remove();
+    drag.btn?.classList.remove("dragging","dragging-valid","dragging-invalid");
+    suppressBuildingClick=true;
+    if(!cancelled&&drag.moved&&drag.valid){
+      drag.building.x=drag.x;drag.building.y=drag.y;
+      hasBuildingSelection=false;save();renderAll();toast(drag.building.name+" перемещено!");
+    }else{
+      renderVillage();
+      if(!cancelled&&drag.moved)toast("Красная зона занята — выбери зелёное место");
+    }
+    setTimeout(()=>{suppressBuildingClick=false;},120);
+  }
   function attachBuildingDrag(btn,b,grid){
     btn.addEventListener("pointerdown",e=>{
-      if(!editMode||(e.pointerType==="mouse"&&e.button!==0))return;
-      e.preventDefault();e.stopPropagation();
-      try{btn.setPointerCapture(e.pointerId);}catch(_){}
-      draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),btn,building:b,grid};
-    });
-    btn.addEventListener("pointermove",e=>{
-      const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
-      const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
-      if(Math.hypot(dx,dy)>8)drag.moved=true;
-      if(!drag.moved)return;
-      const rect=grid.getBoundingClientRect();
-      const [w,h]=footprint(b);
-      const x=Math.max(0,Math.min(MAP_WIDTH-w,Math.floor((e.clientX-rect.left)/rect.width*MAP_WIDTH)));
-      const y=Math.max(0,Math.min(MAP_HEIGHT-h,Math.floor((e.clientY-rect.top)/rect.height*MAP_HEIGHT)));
-      drag.x=x;drag.y=y;
-      btn.style.gridColumn=(x+1)+" / span "+w;btn.style.gridRow=(y+1)+" / span "+h;
-      btn.classList.add("dragging");e.preventDefault();
-    });
-    const finish=e=>{
-      const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
-      draggedBuilding=null;
-      if(drag.moved){
-        suppressBuildingClick=true;
-        const [w,h]=footprint(b);
-        if(fitsBuilding(drag.x,drag.y,w,h,b.id)){
-          b.x=drag.x;b.y=drag.y;hasBuildingSelection=false;save();renderAll();toast(b.name+" перемещено!");
-        }else{renderVillage();toast("Здесь недостаточно места");}
-        setTimeout(()=>{suppressBuildingClick=false;},80);
+      if(e.pointerType==="mouse"&&e.button!==0)return;
+      if(editMode){
+        e.preventDefault();e.stopPropagation();
+        startBuildingDrag(b,btn,grid,e);
+        return;
       }
-    };
-    btn.addEventListener("pointerup",finish);
-    btn.addEventListener("pointercancel",finish);
-    btn.addEventListener("lostpointercapture",finish);
+      const press={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,btn,grid};
+      pressToMove=press;
+      clearTimeout(moveLongPressTimer);
+      moveLongPressTimer=setTimeout(()=>{
+        if(pressToMove!==press)return;
+        setEditMode(true);
+        renderVillage();
+        const current=grid.querySelector('[data-building-id="'+String(b.id)+'"]');
+        if(!current){pressToMove=null;return;}
+        const dragEvent={pointerId:press.pointerId,clientX:press.startX,clientY:press.startY,preventDefault:()=>{}};
+        startBuildingDrag(b,current,grid,dragEvent);
+        toast("Перемещение: веди здание по карте");
+      },420);
+    });
+    btn.addEventListener("pointerup",()=>{
+      if(pressToMove?.id===b.id){clearTimeout(moveLongPressTimer);pressToMove=null;}
+    });
+    btn.addEventListener("pointercancel",()=>{
+      if(pressToMove?.id===b.id){clearTimeout(moveLongPressTimer);pressToMove=null;}
+    });
   }
   function renderVillage() {
     const grid=$("villageGrid"); grid.innerHTML="";
+    if(!grid.dataset.dragHandlers){
+      grid.dataset.dragHandlers="1";
+      grid.addEventListener("pointermove",e=>updateBuildingDrag(e),{passive:false});
+      grid.addEventListener("pointerup",e=>finishBuildingDrag(e,false));
+      grid.addEventListener("pointercancel",e=>finishBuildingDrag(e,true));
+      grid.addEventListener("lostpointercapture",e=>{if(draggedBuilding?.pointerId===e.pointerId)finishBuildingDrag(e,true);});
+    }
     grid.style.gridTemplateColumns="repeat("+MAP_WIDTH+",minmax(0,1fr))";
     grid.style.gridTemplateRows="repeat("+MAP_HEIGHT+",minmax(0,1fr))";
     normalizeBuildingLayout();
