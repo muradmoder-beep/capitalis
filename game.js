@@ -20,6 +20,7 @@
   state.playerName=String(state.playerName||"Исследователь").slice(0,16);
   state.settings=Object.assign({},defaults.settings,state.settings||{});
   if(!Array.isArray(state.inbox))state.inbox=[];
+  document.body.classList.toggle("reduced-effects",!!state.settings.compactEffects);
   let pendingBuild=null, buildMode=false;
   let toastTimeout = null;
   const MAP_WIDTH=24, MAP_HEIGHT=20;
@@ -556,7 +557,7 @@
       panel.append(stats,label,input,hint,saveBtn);
     }else if(kind==="settings"){
       const rows=[["haptics","Виброотклик","Включить тактильный отклик при действиях"],["confirmDelete","Подтверждать удаление","Спрашивать перед удалением зданий"],["compactEffects","Упрощённые эффекты","Меньше визуальных эффектов для плавной игры"]];
-      rows.forEach(([key,name,desc])=>{const row=document.createElement("label");row.className="setting-row";const copy=document.createElement("span");copy.innerHTML="<b>"+name+"</b><small>"+desc+"</small>";const input=document.createElement("input");input.type="checkbox";input.checked=!!state.settings[key];input.addEventListener("change",()=>{state.settings[key]=input.checked;save();if(key==="haptics"&&input.checked&&window.Telegram?.WebApp?.HapticFeedback)window.Telegram.WebApp.HapticFeedback.impactOccurred("light");});row.append(copy,input);panel.appendChild(row);});
+      rows.forEach(([key,name,desc])=>{const row=document.createElement("label");row.className="setting-row";const copy=document.createElement("span");copy.innerHTML="<b>"+name+"</b><small>"+desc+"</small>";const input=document.createElement("input");input.type="checkbox";input.checked=!!state.settings[key];input.addEventListener("change",()=>{state.settings[key]=input.checked;save();if(key==="compactEffects")document.body.classList.toggle("reduced-effects",input.checked);if(key==="haptics"&&input.checked&&window.Telegram?.WebApp?.HapticFeedback)window.Telegram.WebApp.HapticFeedback.impactOccurred("light");});row.append(copy,input);panel.appendChild(row);});
       const note=document.createElement("p");note.className="modal-hint";note.textContent="Настройки сохраняются на устройстве. Звук появится вместе с аудиосистемой игры.";panel.appendChild(note);
     }else{
       const items=kind==="mail"?state.inbox:[{title:"Добро пожаловать в CRASH BASH",body:"Развивай деревню, тренируй войска и готовься к сражениям.",date:"Сегодня"}];
