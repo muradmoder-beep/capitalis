@@ -73,7 +73,7 @@
           <div class="map-sky"><span>☁️</span><span>☁️</span></div>
           <canvas id="village3d" class="village-3d" aria-label="Трёхмерная деревня"></canvas>
           <div id="villageGrid" class="village-grid" aria-label="Игровая деревня"></div>
-          <div class="village-hud" aria-label="Игровое меню деревни"><div class="village-player-card"><div class="player-avatar">🛡️</div><div class="player-meta"><b>ИССЛЕДОВАТЕЛЬ</b><span>УРОВЕНЬ <strong id="villagePlayerLevel">1</strong></span></div></div><div class="village-trophy-card"><span>🏆</span><b id="villageTrophies">0</b><small>ТРОФЕИ</small></div><div class="village-resource-strip"><div><span>🪙</span><b id="hudGold">500</b></div><div><span>🧪</span><b id="hudElixir">500</b></div><div><span>💎</span><b id="hudGems">50</b></div></div><div class="village-top-actions"><button type="button" data-hud="mail" aria-label="Почта"><span>✉️</span><i></i></button><button type="button" data-hud="alerts" aria-label="Уведомления"><span>🔔</span><i></i></button></div><div class="village-world-nav"><button type="button" data-quick="battle"><span>⚔️</span><b>В БОЙ</b></button><button type="button" data-quick="tasks"><span>📜</span><b>ЗАДАНИЯ</b></button><button type="button" data-quick="army"><span>🪖</span><b>АРМИЯ</b></button></div><div class="village-bottom-actions"><button type="button" data-quick="shop"><span>🏗️</span><b>СТРОИТЬ</b></button><button type="button" data-hud="settings"><span>⚙️</span><b>НАСТРОЙКИ</b></button><button type="button" data-quick="edit"><span>↔️</span><b>ДВИЖЕНИЕ</b></button></div></div>
+          <div class="village-hud" aria-label="Игровое меню деревни"><button type="button" class="village-player-card" data-hud="profile" aria-label="Открыть профиль игрока"><span class="player-avatar">🛡️</span><span class="player-meta"><b>ИССЛЕДОВАТЕЛЬ</b><span>УРОВЕНЬ <strong id="villagePlayerLevel">1</strong></span></span></button><div class="village-trophy-card"><span>🏆</span><b id="villageTrophies">0</b><small>ТРОФЕИ</small></div><div class="village-resource-strip"><div><span>🪙</span><b id="hudGold">500</b></div><div><span>🧪</span><b id="hudElixir">500</b></div><div><span>💎</span><b id="hudGems">50</b></div></div><div class="village-top-actions"><button type="button" data-hud="mail" aria-label="Почта"><span>✉️</span><i></i></button><button type="button" data-hud="alerts" aria-label="Уведомления"><span>🔔</span><i></i></button></div><div class="village-world-nav"><button type="button" data-quick="battle"><span>⚔️</span><b>В БОЙ</b></button><button type="button" data-quick="tasks"><span>📜</span><b>ЗАДАНИЯ</b></button><button type="button" data-quick="army"><span>🪖</span><b>АРМИЯ</b></button></div><div class="village-bottom-actions"><button type="button" data-quick="shop"><span>🏗️</span><b>СТРОИТЬ</b></button><button type="button" data-hud="settings"><span>⚙️</span><b>НАСТРОЙКИ</b></button><button type="button" data-quick="edit"><span>↔️</span><b>ДВИЖЕНИЕ</b></button></div></div>
           <div class="map-label">ЗЕМЛИ CRASH BASH</div>
         </div>
         <div class="selected-panel" id="selectedPanel">
@@ -147,6 +147,7 @@
       <button class="nav-item" data-screen="battleScreen"><span>⚔️</span><small>Бой</small></button>
       <button class="nav-item" data-screen="tasksScreen"><span>🏆</span><small>Задания</small></button>
     </nav>
+    <div id="gameModal" class="game-modal" aria-hidden="true"><div id="gameModalContent" class="game-modal-panel"></div></div>
     <div id="toast" class="toast" role="status"></div>
   </div>
   <script>
@@ -179,7 +180,7 @@
     },{once:true,passive:true});
   })();
   </script>
-  <script src="game.js?v=20261212-51-build-tray-footprints"></script>
+  <script src="game.js?v=20261212-53-profile-settings"></script>
   <script type="module" src="village3d.js?v=20261212-41-editor"></script>
 </body>
 </html>
