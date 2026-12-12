@@ -457,3 +457,23 @@ body{padding:0}
 @media (orientation:landscape) and (max-height:480px){
  .village-grid{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important}
 }
+
+/* Canonical 24 x 20 CRASH BASH board. Keep the visual grid, hit targets and 3D projection aligned. */
+.village-grid{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important;gap:0!important}
+.village-grid .plot{border:0!important;background:transparent!important;box-shadow:none!important}
+.village-grid .plot.empty:after{display:none!important}
+.village-grid .building{touch-action:none}
+.village-grid .building.dragging{z-index:20!important;filter:drop-shadow(0 0 12px #ffe27b);opacity:.88}
+.village-grid .plot.empty{pointer-events:auto}
+.battle-board{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(14px,1fr))!important;gap:2px!important;min-height:360px!important;padding:7px!important}
+.battle-ground-cell{min-height:0!important;border-radius:2px!important}
+.battle-building{min-width:0!important;min-height:0!important;padding:2px!important;gap:1px!important;border-radius:4px!important;overflow:hidden}
+.battle-building b{font-size:clamp(5px,1.15vw,9px)!important;line-height:1!important;overflow-wrap:anywhere}
+.battle-building small{font-size:6px!important}
+.battle-hp{height:3px!important;width:90%!important}
+.battle-lanes{grid-template-columns:repeat(12,minmax(0,1fr))!important;gap:3px!important}
+.battle-lane{height:22px!important;font-size:8px!important}
+@media (orientation:landscape) and (max-height:700px){
+ .battle-board{grid-template-rows:repeat(20,minmax(0,1fr))!important;min-height:0!important;height:100%!important}
+ .battle-lanes{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+}
