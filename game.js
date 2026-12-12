@@ -22,6 +22,9 @@
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
   let pressToMove=null, moveLongPressTimer=null;
   let hasBuildingSelection=false;
+  let editSnapshot=null, editUndo=[];
+  let multiSelectMode=false;
+  const selectedBuildingIds=new Set();
 
   const catalog = [
     {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото",th:1,limit:3},
@@ -112,69 +115,144 @@
     return '<svg viewBox="0 0 120 100" aria-hidden="true">'+ground+plinth+'<path d="M37 42q23-16 46 0v33L60 91 37 75Z" fill="'+c[1]+'" stroke="#563c32" stroke-width="3"/><path d="M37 42v33L60 91V58Z" fill="'+c[2]+'"/><path d="M60 58 83 42v33L60 91Z" fill="'+c[1]+'"/><ellipse cx="60" cy="42" rx="23" ry="10" fill="'+c[0]+'" stroke="#563c32" stroke-width="3"/><path d="M38 52q22 13 44 0M38 68q22 13 44 0" fill="none" stroke="'+(barrel?"#e9c2ff":"#f5d88b")+'" stroke-width="4"/><path d="M50 38h20" stroke="#fff4d0" stroke-width="3"/><path d="M44 32 60 25 76 32" fill="none" stroke="#fff1cb" stroke-width="2"/></svg>';
   }
 
-  function setEditMode(active){
-    editMode=!!active;
+  function editorSnapshot(){
+    return JSON.parse(JSON.stringify({buildings:state.buildings,gold:state.gold,elixir:state.elixir,selected:state.selected}));
+  }
+  function pushEditorUndo(){
+    if(!editMode)return;
+    editUndo.push(editorSnapshot());
+    if(editUndo.length>30)editUndo.shift();
+    updateEditorToolbar();
+  }
+  function restoreEditorSnapshot(snapshot){
+    if(!snapshot)return;
+    state.buildings=JSON.parse(JSON.stringify(snapshot.buildings));
+    state.gold=snapshot.gold;state.elixir=snapshot.elixir;state.selected=snapshot.selected;
+    selectedBuildingIds.clear();
+    renderAll();
+  }
+  function ensureEditorToolbar(){
+    let bar=$("editorToolbar");
+    if(bar)return bar;
+    const frame=$("villageGrid")?.closest(".village-frame");
+    if(!frame)return null;
+    bar=document.createElement("div");bar.id="editorToolbar";bar.className="editor-toolbar";
+    bar.innerHTML='<div class="editor-toolbar-title">✥ РЕДАКТОР ДЕРЕВНИ</div><div class="editor-toolbar-actions"><button type="button" data-editor="undo">↶ ОТМЕНИТЬ</button><button type="button" data-editor="multi">☷ ВЫБРАТЬ НЕСКОЛЬКО</button><button type="button" data-editor="cancel">✕ СБРОСИТЬ</button><button type="button" data-editor="save">✓ СОХРАНИТЬ</button></div>';
+    bar.addEventListener("click",event=>{
+      const button=event.target.closest("[data-editor]");if(!button)return;
+      const action=button.dataset.editor;
+      if(action==="undo"){
+        const previous=editUndo.pop();if(previous){restoreEditorSnapshot(previous);toast("Последнее действие отменено");}else toast("Пока нечего отменять");
+        updateEditorToolbar();
+      }else if(action==="multi"){
+        multiSelectMode=!multiSelectMode;
+        button.classList.toggle("active",multiSelectMode);
+        button.textContent=multiSelectMode?"☷ ВЫБОР ВКЛЮЧЁН":"☷ ВЫБРАТЬ НЕСКОЛЬКО";
+        toast(multiSelectMode?"Нажимай на здания, чтобы добавить или убрать их из группы":"Выбор группы завершён");
+      }else if(action==="cancel"){
+        if(editSnapshot)restoreEditorSnapshot(editSnapshot);
+        editSnapshot=null;editUndo=[];pendingBuild=null;selectedBuildingIds.clear();
+        setEditMode(false,false);toast("Изменения расстановки отменены");
+      }else if(action==="save"){
+        setEditMode(false,true);toast("Расстановка сохранена");
+      }
+    });
+    frame.appendChild(bar);return bar;
+  }
+  function updateEditorToolbar(){
+    const bar=$("editorToolbar");if(!bar)return;
+    const undo=bar.querySelector('[data-editor="undo"]');
+    if(undo)undo.disabled=!editUndo.length;
+    bar.classList.toggle("multi-active",multiSelectMode);
+  }
+  function setEditMode(active,commit=true){
+    const entering=!!active;
+    if(entering&&!editMode){editSnapshot=editorSnapshot();editUndo=[];selectedBuildingIds.clear();multiSelectMode=false;}
+    if(!entering&&editMode&&commit){save();editSnapshot=null;editUndo=[];}
+    editMode=entering;
     document.body.classList.toggle("edit-mode",editMode);
     const button=document.querySelector('[data-quick="edit"]');
     if(button){button.querySelector("b").textContent=editMode?"ГОТОВО":"РАССТАНОВКА";button.setAttribute("aria-label",editMode?"Завершить расстановку":"Редактировать деревню");}
     const buildingPanel=$("selectedPanel");
     if(editMode){
-      hasBuildingSelection=false;
-      pendingBuild=null;
+      hasBuildingSelection=false;pendingBuild=null;
       buildingPanel?.classList.remove("is-visible");
       buildingPanel?.style.setProperty("display","none","important");
+      ensureEditorToolbar()?.classList.add("visible");
     }else{
-      pendingBuild=null;
+      pendingBuild=null;selectedBuildingIds.clear();multiSelectMode=false;
       buildingPanel?.style.removeProperty("display");
       document.body.classList.remove("shop-open");
+      $("editorToolbar")?.classList.remove("visible","multi-active");
     }
-    renderSelected();
-    renderBuildList();
+    renderSelected();renderBuildList();updateEditorToolbar();
   }
   function startBuildingDrag(b,btn,grid,e){
     const rect=grid.getBoundingClientRect(),buildingRect=btn.getBoundingClientRect();
-    const cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
-    const offsetX=Math.max(0,Math.min(footprint(b)[0]-1,Math.floor((e.clientX-buildingRect.left)/Math.max(1,buildingRect.width)*footprint(b)[0])));
-    const offsetY=Math.max(0,Math.min(footprint(b)[1]-1,Math.floor((e.clientY-buildingRect.top)/Math.max(1,buildingRect.height)*footprint(b)[1])));
-    const preview=document.createElement("div");
-    preview.className="placement-preview";
-    grid.appendChild(preview);
-    draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),valid:true,btn,building:b,grid,preview,offsetX,offsetY};
-    btn.classList.add("dragging");
+    const [anchorW,anchorH]=footprint(b);
+    const offsetX=Math.max(0,Math.min(anchorW-1,Math.floor((e.clientX-buildingRect.left)/Math.max(1,buildingRect.width)*anchorW)));
+    const offsetY=Math.max(0,Math.min(anchorH-1,Math.floor((e.clientY-buildingRect.top)/Math.max(1,buildingRect.height)*anchorH)));
+    const members=editMode&&selectedBuildingIds.has(String(b.id))&&selectedBuildingIds.size>1
+      ?state.buildings.filter(item=>selectedBuildingIds.has(String(item.id))):[b];
+    const movingIds=new Set(members.map(item=>String(item.id)));
+    const previews=members.map(item=>{
+      const preview=document.createElement("div");preview.className="placement-preview";grid.appendChild(preview);
+      const memberBtn=grid.querySelector('[data-building-id="'+String(item.id)+'"]');
+      memberBtn?.classList.add("dragging");
+      return {building:item,btn:memberBtn,preview,dx:Number(item.x)-Number(b.x),dy:Number(item.y)-Number(b.y)};
+    });
+    draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),valid:true,btn,building:b,grid,previews,offsetX,offsetY,members,movingIds};
     try{grid.setPointerCapture(e.pointerId);}catch(_){}
     updateBuildingDrag(e);
   }
   function updateBuildingDrag(e){
     const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
-    const rect=drag.grid.getBoundingClientRect();
-    const cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
+    const rect=drag.grid.getBoundingClientRect(),cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
     const [w,h]=footprint(drag.building);
     const rawX=Math.floor((e.clientX-rect.left)/cellW)-drag.offsetX;
     const rawY=Math.floor((e.clientY-rect.top)/cellH)-drag.offsetY;
     if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>4)drag.moved=true;
     drag.x=rawX;drag.y=rawY;
-    drag.valid=rawX>=0&&rawY>=0&&rawX+w<=MAP_WIDTH&&rawY+h<=MAP_HEIGHT&&fitsBuilding(rawX,rawY,w,h,drag.id);
-    const showX=Math.max(0,Math.min(MAP_WIDTH-w,rawX)),showY=Math.max(0,Math.min(MAP_HEIGHT-h,rawY));
-    drag.btn.style.gridColumn=(showX+1)+" / span "+w;
-    drag.btn.style.gridRow=(showY+1)+" / span "+h;
-    drag.btn.dataset.gridX=String(showX);drag.btn.dataset.gridY=String(showY);
-    drag.preview.style.gridColumn=(showX+1)+" / span "+w;
-    drag.preview.style.gridRow=(showY+1)+" / span "+h;
-    drag.preview.classList.toggle("valid",drag.valid);
-    drag.preview.classList.toggle("invalid",!drag.valid);
-    drag.btn.classList.toggle("dragging-valid",drag.valid);
-    drag.btn.classList.toggle("dragging-invalid",!drag.valid);
+    let valid=true;
+    for(const member of drag.members){
+      const itemX=rawX+(Number(member.x)-Number(drag.building.x)),itemY=rawY+(Number(member.y)-Number(drag.building.y));
+      const [mw,mh]=footprint(member);
+      if(itemX<0||itemY<0||itemX+mw>MAP_WIDTH||itemY+mh>MAP_HEIGHT){valid=false;break;}
+      if(state.buildings.some(other=>{
+        if(drag.movingIds.has(String(other.id)))return false;
+        const [ow,oh]=footprint(other),ox=Number(other.x)||0,oy=Number(other.y)||0;
+        return itemX<ox+ow&&itemX+mw>ox&&itemY<oy+oh&&itemY+mh>oy;
+      })){valid=false;break;}
+    }
+    if(valid){
+      for(let i=0;i<drag.members.length;i++)for(let j=i+1;j<drag.members.length;j++){
+        const a=drag.members[i],b=drag.members[j],[aw,ah]=footprint(a),[bw,bh]=footprint(b);
+        const ax=rawX+(Number(a.x)-Number(drag.building.x)),ay=rawY+(Number(a.y)-Number(drag.building.y));
+        const bx=rawX+(Number(b.x)-Number(drag.building.x)),by=rawY+(Number(b.y)-Number(drag.building.y));
+        if(ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by){valid=false;break;}
+      }
+    }
+    drag.valid=valid;
+    drag.previews.forEach(item=>{
+      const [mw,mh]=footprint(item.building);
+      const x=rawX+item.dx,y=rawY+item.dy,showX=Math.max(0,Math.min(MAP_WIDTH-mw,x)),showY=Math.max(0,Math.min(MAP_HEIGHT-mh,y));
+      if(item.btn){item.btn.style.gridColumn=(showX+1)+" / span "+mw;item.btn.style.gridRow=(showY+1)+" / span "+mh;item.btn.dataset.gridX=String(showX);item.btn.dataset.gridY=String(showY);item.btn.classList.toggle("dragging-valid",valid);item.btn.classList.toggle("dragging-invalid",!valid);}
+      item.preview.style.gridColumn=(showX+1)+" / span "+mw;item.preview.style.gridRow=(showY+1)+" / span "+mh;
+      item.preview.classList.toggle("valid",valid);item.preview.classList.toggle("invalid",!valid);
+    });
     e.preventDefault();
   }
   function finishBuildingDrag(e,cancelled=false){
     const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
     draggedBuilding=null;
-    drag.preview?.remove();
-    drag.btn?.classList.remove("dragging","dragging-valid","dragging-invalid");
+    drag.previews.forEach(item=>{item.preview?.remove();item.btn?.classList.remove("dragging","dragging-valid","dragging-invalid");});
     suppressBuildingClick=true;
     if(!cancelled&&drag.moved&&drag.valid){
-      drag.building.x=drag.x;drag.building.y=drag.y;
-      hasBuildingSelection=false;save();renderAll();toast(drag.building.name+" перемещено!");
+      pushEditorUndo();
+      drag.members.forEach(member=>{member.x=drag.x+(Number(member.x)-Number(drag.building.x));member.y=drag.y+(Number(member.y)-Number(drag.building.y));});
+      hasBuildingSelection=false;
+      if(!editMode)save();
+      renderAll();toast(drag.members.length>1?"Группа зданий перемещена":drag.building.name+" перемещено!");
     }else{
       renderVillage();
       if(!cancelled&&drag.moved)toast("Красная зона занята — выбери зелёное место");
@@ -247,7 +325,7 @@
     }
     state.buildings.forEach(b=>{
       const [w,h]=footprint(b),btn=document.createElement("button");
-      btn.type="button";btn.className="building"+(hasBuildingSelection&&String(b.id)===String(state.selected)?" selected":"");
+      btn.type="button";btn.className="building"+(hasBuildingSelection&&String(b.id)===String(state.selected)?" selected":"")+(selectedBuildingIds.has(String(b.id))?" group-selected":"");
       btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
       btn.dataset.buildingType=b.type;btn.dataset.gridX=String(Number(b.x));btn.dataset.gridY=String(Number(b.y));btn.dataset.gridW=String(w);btn.dataset.gridH=String(h);btn.dataset.buildingId=String(b.id);
       btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
@@ -257,7 +335,17 @@
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
-        if(suppressBuildingClick||editMode)return;
+        if(suppressBuildingClick)return;
+        if(editMode){
+          if(multiSelectMode){
+            const key=String(b.id);
+            if(selectedBuildingIds.has(key))selectedBuildingIds.delete(key);else selectedBuildingIds.add(key);
+            btn.classList.toggle("group-selected",selectedBuildingIds.has(key));
+            updateEditorToolbar();return;
+          }
+          selectedBuildingIds.clear();selectedBuildingIds.add(String(b.id));
+          renderVillage();return;
+        }
         state.selected=b.id;hasBuildingSelection=true;pendingBuild=null;save();renderVillage();renderSelected();renderBuildList();
       });
       grid.appendChild(btn);
@@ -336,7 +424,7 @@
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
       btn.querySelector("small").textContent=locked?"Откроется на Ратуше "+item.th+" уровня":capped?"Лимит построек достигнут":(count?"Есть: "+count+" · ":"")+"Размер: "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" · Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
-      btn.addEventListener("click",()=>{if(locked||capped)return;if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
+      btn.addEventListener("click",()=>{if(locked||capped)return;if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;if(editMode)ensureEditorToolbar();renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
     });
   }
   function placeBuilding(item,x,y) {
@@ -348,7 +436,13 @@
     const [w,h]=footprint(item);if(!fitsBuilding(x,y,w,h)){toast("Здание не помещается: нужно "+w+"×"+h+" свободных клеток");return;}
     state[item.currency]-=item.cost;
     const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
-    state.buildings.push(b);state.selected=b.id;pendingBuild=null;save();renderAll();toast(item.name+" построена!");
+    pushEditorUndo();
+    state.buildings.push(b);state.selected=b.id;
+    const remaining=state[item.currency]-item.cost;
+    const nextCount=count+1;
+    pendingBuild=editMode&&remaining>=item.cost&&nextCount<(item.limit||100)?item:null;
+    if(!editMode)save();
+    renderAll();toast(item.name+" построена!"+(pendingBuild?" Выбери место для следующей.":""));
   }
   function renderQueue() {
     const campCapacity=state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0);
