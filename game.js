@@ -129,7 +129,7 @@
     document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
   }
-  document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>showScreen(btn.dataset.screen)));
+  document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>{showScreen(btn.dataset.screen);if(btn.dataset.screen==="battleScreen")loadBattleOverview();}));
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
@@ -140,6 +140,33 @@
     if(!res.ok || !data.ok) throw new Error(data.error || "Ошибка боевого сервера");
     return data;
   };
+  async function loadBattleOverview(){
+    if(!telegramAuthReady||!telegramInitData)return;
+    const historyEl=$("battleHistory"),leagueEl=$("leagueInfo");
+    if(historyEl)historyEl.textContent="Загружаем историю...";
+    try{
+      const data=await battlePost({action:"get_history"});
+      const league=data.league;
+      if(leagueEl)leagueEl.textContent=league
+        ? "Лига: "+league.title+" · 🏆 "+data.trophies+" трофеев · награда сезона: "+league.reward_per_season
+        : "Лига пока не определена.";
+      if(!historyEl)return;
+      historyEl.innerHTML="";
+      if(!data.history||!data.history.length){historyEl.className="queue-empty";historyEl.textContent="Пока нет завершённых боёв.";return;}
+      historyEl.className="";
+      data.history.forEach(item=>{
+        const row=document.createElement("div");row.className="queue-unit";
+        const isAttack=Number(item.attacker_telegram_id)===Number(state.telegramPlayer?.id||0);
+        const result=item.result||{};
+        const title=document.createElement("span");
+        title.textContent=(isAttack?"⚔️ Атака: ":"🛡 Оборона: ")+(isAttack?(item.defender_name||"соперник"):(item.attacker_name||"соперник"));
+        const detail=document.createElement("b");
+        detail.textContent=(Number(result.stars||0)+" ⭐ · "+Number(result.percent||0)+"% · "+new Date(item.created_at).toLocaleDateString("ru-RU"));
+        row.append(title,detail);historyEl.appendChild(row);
+      });
+    }catch(e){if(historyEl)historyEl.textContent="Не удалось загрузить журнал боёв.";console.error("Battle history:",e);}
+  }
+  $("refreshBattleHistory")?.addEventListener("click",loadBattleOverview);
   const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена"};
   const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱"};
   function renderBattleBoard(){
@@ -291,6 +318,7 @@
       renderAll();
       if (!Array.isArray(data.buildings) || data.buildings.length === 0) save();
       toast("Аккаунт подключён");
+      loadBattleOverview();
     } catch(error) {
       console.error("CRASH BASH auth network error:", error);
       toast("Нет связи с сервером. Повтори запуск позже.");
