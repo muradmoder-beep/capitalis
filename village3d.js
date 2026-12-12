@@ -169,8 +169,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const clampView=()=>{
       const halfW=(camera.right-camera.left)/(2*view.zoom);
       const halfH=(camera.top-camera.bottom)/(2*view.zoom);
-      const limitX=Math.max(0,17.76-halfW*.58);
-      const limitZ=Math.max(0,14.8-halfH*.58);
+      const limitX=17.76;
+      const limitZ=14.8;
       view.x=Math.max(-limitX,Math.min(limitX,view.x));
       view.z=Math.max(-limitZ,Math.min(limitZ,view.z));
     };
