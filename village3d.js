@@ -15,6 +15,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
+  let sunLight=null;
   const clock=new THREE.Clock();
   const palette={
     grass:0x79a94b,grass2:0x65943e,stone:0xc9b88c,wood:0x80502e,
@@ -202,7 +203,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     try{
       renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:!lowPowerDevice,powerPreference:"low-power"});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,lowPowerDevice?1.35:1.75));
-      renderer.shadowMap.enabled=!lowPowerDevice&&!document.body.classList.contains("reduced-effects");renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled=!lowPowerDevice&&!document.body.classList.contains("reduced-effects");renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,42,76);
@@ -210,8 +211,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       camera.position.set(view.x,24,view.z+13);camera.lookAt(view.x,0,view.z);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
-      const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
-      sun.castShadow=renderer.shadowMap.enabled;sun.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
+      sunLight=new THREE.DirectionalLight(0xffe3ad,3.2);sunLight.position.set(-8,15,10);sunLight.castShadow=renderer.shadowMap.enabled;
+      sunLight.shadow.mapSize.set(lowPowerDevice?512:1024,lowPowerDevice?512:1024);sunLight.shadow.camera.left=-24;sunLight.shadow.camera.right=24;sunLight.shadow.camera.top=24;sunLight.shadow.camera.bottom=-24;sunLight.shadow.normalBias=.035;sunLight.shadow.bias=-.00008;sunLight.shadow.radius=3;scene.add(sunLight);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,40),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Instanced perimeter details add life to the forest edge without hundreds of draw calls.
@@ -303,18 +304,29 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       resumeIfActive();
     }catch(error){console.warn("CRASH BASH 3D scene unavailable",error);canvas.style.display="none";grid.querySelectorAll(".building-art").forEach(el=>el.style.opacity="1");}
   }
+  function disposeBuildingObject(obj){
+    obj.traverse(child=>{
+      if(child.geometry)child.geometry.dispose();
+      if(child.userData.ownedLevelBadge){
+        child.material?.map?.dispose();
+        child.material?.dispose();
+      }
+    });
+  }
   function syncBuildings(){
     if(!world)return;
+    let shadowSceneChanged=false;
     const nodes=[...grid.querySelectorAll(".building")],alive=new Set();
     nodes.forEach(node=>{
       const id=node.dataset.buildingId;if(!id)return;alive.add(id);
       const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2,level=Number(node.dataset.buildingLevel)||1,selected=node.classList.contains("selected");
       const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level;
       const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;return;}
-      if(old){world.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.userData.ownedLevelBadge){o.material?.map?.dispose();o.material?.dispose();}});}
-      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);
+      if(old){world.remove(old);disposeBuildingObject(old);}
+      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
     });
-    for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);objects.delete(id);}}
+    for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
+    if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
   }
   // Reuse projection vectors: avoid allocating arrays and Vector3 objects while the camera moves.
   const overlayCorners=[
