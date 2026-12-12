@@ -811,7 +811,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(data.orb)data.orb.position.y=1.95+Math.sin(t*2.2)*.09;
         if(data.campFlag)data.campFlag.rotation.z=Math.sin(t*1.6+obj.position.x)*.055;
         if(data.troopFigures)for(let n=0;n<data.troopFigures.length;n++)data.troopFigures[n].position.y=.018+Math.sin(t*1.5+n*1.7)*.018;
-        if(data.trainingFigures)for(let n=0;n<data.trainingFigures.length;n++)data.trainingFigures[n].position.y=.04+Math.abs(Math.sin(t*2.1+n*.9))*.035;\n        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
+        if(data.trainingFigures)for(let n=0;n<data.trainingFigures.length;n++)data.trainingFigures[n].position.y=.04+Math.abs(Math.sin(t*2.1+n*.9))*.035;
+        if(data.flame){const pulse=1+Math.sin(t*9+obj.position.x)*.13;data.flame.scale.set(pulse,1+Math.sin(t*12)*.18,pulse);data.flame.rotation.y=t*1.7;}
         if(data.cannonBarrel)data.cannonBarrel.rotation.x=Math.PI/2.8+Math.sin(t*1.25+obj.position.x)*.012;
         if(data.archerTarget)data.archerTarget.rotation.z=Math.sin(t*.9+obj.position.z)*.12;
         if(data.mortarTube)data.mortarTube.rotation.x=-.48+Math.sin(t*.8+obj.position.x)*.009;
