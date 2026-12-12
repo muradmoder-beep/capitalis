@@ -323,7 +323,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
-    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.levelBadge||obj.userData.selectionRing);
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||(obj.userData.selectionRing&&obj.userData.selected));
   }
   // Reuse projection vectors: avoid allocating arrays and Vector3 objects while the camera moves.
   const overlayCorners=[
@@ -468,13 +468,20 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
     camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
   }
+  let lastLevelBadgeZoomState=null;
   function updateAmbientAnimations(t,now){
     if(!reducedMotion){for(let i=0;i<windObjects.length;i++){const tree=windObjects[i];tree.rotation.z=Math.sin(t*.72+tree.userData.windPhase)*tree.userData.windStrength;}}
     const showLevels=view.zoom>=1.35;
+    if(showLevels!==lastLevelBadgeZoomState){
+      lastLevelBadgeZoomState=showLevels;
+      for(const obj of objects.values()){
+        const badge=obj.userData.levelBadge,visible=showLevels||!!obj.userData.selected;
+        if(badge&&badge.visible!==visible)badge.visible=visible;
+      }
+    }
     for(let i=0;i<animatedObjects.length;i++){
       const obj=animatedObjects[i],data=obj.userData;
       if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/360);const eased=1-Math.pow(1-p,3);obj.scale.setScalar(.08+eased*.92);if(p>=1)data.spawnAt=0;}
-      if(data.levelBadge){const visible=showLevels||!!data.selected;if(data.levelBadge.visible!==visible)data.levelBadge.visible=visible;}
       if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
       if(data.selectionRing&&data.selected)data.selectionRing.material.opacity=.68+Math.sin(t*2.6)*.14;
     }
