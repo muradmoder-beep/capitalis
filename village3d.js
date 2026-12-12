@@ -84,7 +84,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;scene.add(sun);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(17,14),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(15.8,12.8),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
-      const gridHelper=new THREE.GridHelper(15.5,10,0xc7e4a0,0xa6c983);gridHelper.position.y=.005;gridHelper.material.transparent=true;gridHelper.material.opacity=.16;world.add(gridHelper);
+      // Exact 10 x 8 tile grid: each cell matches the building placement coordinates.
+      const gridPoints=[];
+      for(let x=0;x<=10;x++){const px=(x-5)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-5.92),new THREE.Vector3(px,.012,5.92));}
+      for(let z=0;z<=8;z++){const pz=(z-4)*1.48;gridPoints.push(new THREE.Vector3(-7.4,.012,pz),new THREE.Vector3(7.4,.012,pz));}
+      const tileGridGeometry=new THREE.BufferGeometry().setFromPoints(gridPoints);
+      const tileGrid=new THREE.LineSegments(tileGridGeometry,new THREE.LineBasicMaterial({color:0xd9efae,transparent:true,opacity:.22}));
+      world.add(tileGrid);
       // Stone path leading to the town hall.
       for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.55),materials.stone);stone.position.set((i-3)*.95,.035,3.6);stone.rotation.y=(i%2-.5)*.12;stone.receiveShadow=true;world.add(stone);}
       // Decorative trees and rocks around the village edge.
