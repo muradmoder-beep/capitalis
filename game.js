@@ -124,6 +124,7 @@
       const [w,h]=footprint(b),btn=document.createElement("button");
       btn.type="button";btn.className="building"+(String(b.id)===String(state.selected)?" selected":"");
       btn.style.gridColumn=(Number(b.x)+1)+" / span "+w;btn.style.gridRow=(Number(b.y)+1)+" / span "+h;
+      btn.dataset.buildingType=b.type;btn.dataset.gridX=String(Number(b.x));btn.dataset.gridY=String(Number(b.y));btn.dataset.gridW=String(w);btn.dataset.gridH=String(h);btn.dataset.buildingId=String(b.id);
       btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
       btn.querySelector(".building-art").innerHTML=buildingArtwork(b.type);
       btn.querySelector(".building-label").textContent=b.name;
