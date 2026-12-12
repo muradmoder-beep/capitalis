@@ -56,3 +56,23 @@ body{padding:0}
 .battle-troop{position:absolute;z-index:5;width:36px;height:36px;display:grid;place-items:center;font-size:27px;filter:drop-shadow(0 3px 3px #142114);pointer-events:none;will-change:transform,opacity}
 .battle-building.battle-hit{animation:battleHit .38s ease}
 @keyframes battleHit{0%,100%{filter:none;transform:scale(1)}35%{filter:brightness(1.8) drop-shadow(0 0 8px #ffd36c);transform:scale(1.06)}}
+
+/* Tactical battle field: opponent base layout, landing lanes and combat feedback */
+.battle-deploy-title{margin:8px 0 5px;text-align:center;color:#d8e6bf;font-size:9px;font-weight:900;letter-spacing:1px}
+.battle-lanes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 7px}
+.battle-lane{height:31px;border:1px solid #718c5c;border-radius:7px;background:#243a2b;color:#dce9c8;font-size:11px;font-weight:900}
+.battle-lane.active{background:#e2b94f;color:#392b15;border-color:#ffe39a;box-shadow:0 0 0 2px #f7d46b55}
+.battle-board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:row;gap:5px;min-height:300px;padding:9px;background-color:#527d3e;background-image:radial-gradient(ellipse at 18% 20%,#85a957 0 12%,transparent 13%),radial-gradient(ellipse at 80% 75%,#789c4b 0 14%,transparent 15%),linear-gradient(145deg,#719b4b,#385d34);touch-action:pan-y}
+.battle-ground-cell{min-width:0;min-height:62px;border:1px solid #d6e8a522;border-radius:8px;background:linear-gradient(145deg,#ffffff0b,#1d351d22);pointer-events:none}
+.battle-building{z-index:2;min-width:0;min-height:62px;padding:5px 2px;gap:3px;background:linear-gradient(#647d4d,#344d34);border:1px solid #c1d69b;box-shadow:0 3px 0 #263c28,0 5px 8px #0005}
+.battle-building b{font-size:clamp(8px,2.4vw,11px);line-height:1.1;text-align:center}
+.battle-building small{font-size:8px;line-height:1.1}
+.battle-hp{display:block;width:85%;height:5px;border-radius:5px;background:#321f1d;overflow:hidden}
+.battle-hp i{display:block;height:100%;background:linear-gradient(90deg,#d94b37,#f3d45d);border-radius:5px}
+.battle-building.destroyed{background:linear-gradient(#44483e,#292e28);border-style:dashed}
+.battle-building.destroyed b{opacity:.55}
+.battle-troop{font-size:28px;z-index:6;transition:filter .15s}
+.battle-troop.battle-attacking{filter:drop-shadow(0 0 7px #ffe16b);animation:troopStrike .22s infinite alternate}
+.battle-impact{position:absolute;z-index:7;font-size:24px;pointer-events:none;animation:impactPop .6s ease-out forwards}
+@keyframes troopStrike{from{transform:rotate(-18deg) scale(.92)}to{transform:rotate(18deg) scale(1.15)}}
+@keyframes impactPop{0%{opacity:0;transform:scale(.3)}35%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(.7) translateY(-10px)}}
