@@ -131,19 +131,55 @@
   }
   document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>showScreen(btn.dataset.screen)));
   $("trainButton").addEventListener("click",train);
-  $("startBattle").disabled=true;
-  $("findBattle").addEventListener("click",()=>{
-    if(state.trained<1){toast("Сначала обучи хотя бы одного бойца");return;}
-    $("battlePrep").classList.remove("hidden");let left=15;$("prepTimer").textContent=left;
-    $("startBattle").disabled=true;clearInterval(prepInterval);prepInterval=setInterval(()=>{left--; $("prepTimer").textContent=left;if(left<=0){clearInterval(prepInterval);$("prepTimer").textContent="ГОТОВО";$("startBattle").disabled=false;}},1000);
+  const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
+  let battleSearchBusy = false;
+  let currentBattleId = null;
+  $("startBattle").disabled = true;
+  $("startBattle").textContent = "БОЙ СКОРО";
+  $("findBattle").addEventListener("click", async () => {
+    if (battleSearchBusy) return;
+    if (!telegramAuthReady || !telegramInitData) { toast("Сначала подключи аккаунт Telegram"); return; }
+    if (state.trained < 1) { toast("Сначала обучи хотя бы одного бойца"); return; }
+    battleSearchBusy = true;
+    $("findBattle").disabled = true;
+    $("findBattle").textContent = "ПОИСК...";
+    try {
+      await saveVillageToServer();
+      const res = await fetch(BATTLE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "find_opponent", initData: telegramInitData })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        toast(data.error || "Не удалось найти противника");
+        return;
+      }
+      if (!data.found) {
+        toast("Пока нет доступных соперников. Попробуй позже.");
+        return;
+      }
+      currentBattleId = data.battle.id;
+      $("battlePrep").classList.remove("hidden");
+      $("prepTimer").textContent = "✓";
+      $("battlePrep").querySelector("p").textContent =
+        "Найден соперник: " + (data.opponent.first_name || "Игрок") +
+        " · 🏆 " + data.opponent.trophies +
+        " · Ратуша " + data.opponent.town_hall_level +
+        ". Подготовка к бою сохранена на сервере.";
+      toast("Противник найден!");
+    } catch (error) {
+      console.error("CRASH BASH matchmaking:", error);
+      toast("Нет связи с сервером поиска");
+    } finally {
+      battleSearchBusy = false;
+      $("findBattle").disabled = false;
+      $("findBattle").textContent = "НАЙТИ ПРОТИВНИКА";
+    }
   });
-  $("startBattle").addEventListener("click",()=>{
-    if(state.trained<1){toast("Нет войск для атаки");return;}
-    if($("startBattle").disabled){toast("Дождись окончания подготовки");return;}
-    clearInterval(prepInterval);const loot=Math.min(100+state.trained*20,Math.floor(state.gold*.25)+100);
-    state.gold+=loot;state.trophies+=5;state.trained=Math.max(0,state.trained-1);
-    state.tasks.battle=true;state.shieldUntil=Date.now()+3*60*60*1000;
-    $("battlePrep").classList.add("hidden");$("startBattle").disabled=true;save();renderAll();toast("Победа! Добыча: "+loot+" золота · +5 трофеев");
+  $("startBattle").addEventListener("click", () => {
+    if (currentBattleId) toast("Серверный расчёт сражения ещё подключается. Награды пока не начисляются.");
+    else toast("Сначала найди противника");
   });
   document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>toast("Кристаллы и покупки подключим на следующем этапе.")));
   function renderTasks(){
