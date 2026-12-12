@@ -282,31 +282,11 @@
   function attachBuildingDrag(btn,b,grid){
     btn.addEventListener("pointerdown",e=>{
       if(e.pointerType==="mouse"&&e.button!==0)return;
-      if(editMode){
-        e.preventDefault();e.stopPropagation();
-        startBuildingDrag(b,btn,grid,e);
-        return;
-      }
-      const press={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,btn,grid};
-      pressToMove=press;
-      clearTimeout(moveLongPressTimer);
-      moveLongPressTimer=setTimeout(()=>{
-        if(pressToMove!==press||buildMode)return;
-        pressToMove=null;
-        setEditMode(true);
-        renderVillage();
-        const current=grid.querySelector('[data-building-id="'+String(b.id)+'"]');
-        if(!current){pressToMove=null;return;}
-        const dragEvent={pointerId:press.pointerId,clientX:press.startX,clientY:press.startY,preventDefault:()=>{}};
-        startBuildingDrag(b,current,grid,dragEvent);
-        toast("Перемещение: веди здание по карте");
-      },420);
-    });
-    btn.addEventListener("pointerup",()=>{
-      if(pressToMove?.id===b.id){clearTimeout(moveLongPressTimer);pressToMove=null;}
-    });
-    btn.addEventListener("pointercancel",()=>{
-      if(pressToMove?.id===b.id){clearTimeout(moveLongPressTimer);pressToMove=null;}
+      // Buildings can only be dragged inside the explicitly opened layout editor.
+      // A long press during normal play/building must never switch modes.
+      if(!editMode)return;
+      e.preventDefault();e.stopPropagation();
+      startBuildingDrag(b,btn,grid,e);
     });
   }
   function renderVillage() {
