@@ -358,7 +358,10 @@
       btn.innerHTML='<span class="building-art"></span><span class="building-label"></span><span class="lvl"></span>';
       btn.querySelector(".building-art").innerHTML=b.type==="wall"?wallArtwork(b):buildingArtwork(b.type);
       btn.querySelector(".building-label").textContent=b.name;
-      btn.querySelector(".lvl").textContent="УР. "+b.level;
+      const levelMarker=btn.querySelector(".lvl");
+      levelMarker.textContent="УР. "+b.level;
+      levelMarker.setAttribute("aria-hidden","true");
+      Object.assign(levelMarker.style,{position:"absolute",left:"50%",right:"auto",top:"auto",bottom:"2px",transform:"translateX(-50%)",pointerEvents:"none",zIndex:"6",whiteSpace:"nowrap"});
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
