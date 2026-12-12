@@ -300,3 +300,22 @@ body{padding:0}
  .village-quick-actions button span{font-size:15px}
  .village-grid{right:100px!important}
 }
+
+
+/* Real-time 3D village scene */
+.village-frame{isolation:isolate}
+.village-3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+.village-grid{z-index:2!important;background:transparent!important}
+.village-grid .plot{background:transparent!important;border-color:#e7f6c51b!important;box-shadow:none!important}
+.village-grid .plot:after{opacity:.16}
+.village-grid .building{background:transparent!important}
+.village-grid .building-art{opacity:0!important}
+.village-grid .building-label{position:relative;z-index:3;transform:translateY(3px);background:#17291bd9!important;border-color:#f0d48a88!important}
+.village-grid .building .lvl{z-index:4}
+.village-frame:before{z-index:1!important;pointer-events:none}
+.village-quick-actions{z-index:8!important}
+@media (orientation:landscape) and (max-height:700px){
+ .village-grid{z-index:2!important}
+ .village-3d{z-index:0}
+ .village-grid .building-label{font-size:clamp(6px,1.05vh,9px)!important}
+}
