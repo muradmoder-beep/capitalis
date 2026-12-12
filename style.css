@@ -1384,3 +1384,11 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
 @media (orientation:portrait){
   #villageScreen .village-frame{min-height:58vh}
 }
+
+@media (orientation:landscape){
+  #villageScreen .village-world-nav button:first-child{
+    position:fixed!important;left:auto!important;right:calc(env(safe-area-inset-right) + 10px)!important;
+    top:auto!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;
+    width:98px!important;min-width:98px!important;min-height:58px!important
+  }
+}
