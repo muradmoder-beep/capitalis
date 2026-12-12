@@ -337,7 +337,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level;
       const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;if(old.userData.selectionRing)old.userData.selectionRing.visible=selected;return;}
       if(old){world.remove(old);disposeBuildingObject(old);}
-      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
+      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.baseScale=obj.scale.x;if(!reducedMotion){obj.userData.spawnAt=performance.now();obj.scale.setScalar(obj.userData.baseScale*.12);}else{obj.userData.spawnAt=0;}world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
@@ -499,7 +499,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     }
     for(let i=0;i<animatedObjects.length;i++){
       const obj=animatedObjects[i],data=obj.userData;
-      if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/360);const eased=1-Math.pow(1-p,3);obj.scale.setScalar(.08+eased*.92);if(p>=1)data.spawnAt=0;}
+      if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/480);const q=p-1;const bounce=1+2.35*q*q*q+1.35*q*q;obj.scale.setScalar(data.baseScale*(.12+.88*bounce));if(p>=1){obj.scale.setScalar(data.baseScale);data.spawnAt=0;}}
       if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
       if(data.selectionRing&&data.selected)data.selectionRing.material.opacity=.68+Math.sin(t*2.6)*.14;
     }
