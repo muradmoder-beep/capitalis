@@ -93,6 +93,15 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const barrel=cyl(.24,.29,1.2,materials.dark,0,1.25,-.28,12);barrel.rotation.x=Math.PI/2.8;
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,8,14),materials.metal);rim.position.set(0,1.52,-.78);rim.rotation.x=Math.PI/2.8;g.add(rim);
       for(const sx of [-.72,.72])g.add(box(.18,.36,.25,materials.wood,sx,.48,0));
+      // Reinforced carriage and bright rivets make the cannon silhouette read clearly at village scale.
+      for(const sx of [-.58,.58]){
+        const wheel=new THREE.Mesh(new THREE.TorusGeometry(.24,.065,8,16),materials.wood);
+        wheel.position.set(sx,.48,.02);wheel.rotation.y=Math.PI/2;g.add(wheel);
+        cyl(.075,.075,.09,materials.gold,sx,.48,.02,10).rotation.z=Math.PI/2;
+      }
+      const breechBand=new THREE.Mesh(new THREE.TorusGeometry(.255,.045,8,16),materials.gold);
+      breechBand.position.set(0,1.42,-.49);breechBand.rotation.x=Math.PI/2.8;g.add(breechBand);
+      sphere(.11,materials.gold,0,1.04,.24);
     }else if(type==="archertower"){
       g.add(box(W*.72,.45,D*.72,materials.wood,0,.42,0));
       g.add(box(W*.48,2.1,D*.48,materials.plaster,0,1.55,0));
@@ -101,11 +110,28 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(box(.12,.85,.12,materials.dark,0,3.55,0));
       g.add(box(.85,.12,.08,materials.gold,.35,3.75,0));
       for(const sx of [-.35,.35])g.add(box(.08,.55,.08,materials.wood,sx,2.1,.42));
+      // Battlements, narrow lookout windows and a front target add a playful archer-tower identity.
+      for(let i=-1;i<=1;i++)g.add(box(.2,.2,.2,materials.stoneDark,i*.31,2.98,.34));
+      for(const sx of [-.23,.23]){
+        g.add(box(.1,.42,.09,materials.dark,sx,1.88,.27));
+        g.add(box(.18,.07,.11,materials.gold,sx,1.88,.32));
+      }
+      const target=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,7,16),materials.redRoof);
+      target.position.set(0,2.12,.47);g.add(target);
+      sphere(.055,materials.gold,0,2.12,.49);
     }else if(type==="mortar"){
       cyl(.92,1.02,.58,materials.metal,0,.48,0,14);
       cyl(.72,.78,.2,materials.dark,0,.86,0,14);
       const tube=cyl(.28,.36,1.25,materials.dark,0,1.22,-.12,12);tube.rotation.x=-.48;
       const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,14),materials.metal);rim.position.set(0,1.68,-.35);g.add(rim);
+      // Heavy side braces and a gold elevation pin visually anchor the mortar tube.
+      for(const sx of [-.52,.52]){
+        beam(sx,.88,-.02,.16,.48,.2,materials.wood,-sx*.18);
+        const bolt=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),materials.gold);
+        bolt.position.set(sx,.88,.12);g.add(bolt);
+      }
+      const baseHoop=new THREE.Mesh(new THREE.TorusGeometry(.76,.055,8,18),materials.gold);
+      baseHoop.rotation.x=Math.PI/2;baseHoop.position.y=.72;g.add(baseHoop);
     }else if(type==="barracks"){
       // A military timber barrack: broad wooden hall, stone foundation and a fortified red roof.
       g.add(box(W*.86,.18,D*.86,materials.wood,0,.42,0));
