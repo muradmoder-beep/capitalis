@@ -446,3 +446,14 @@ body{padding:0}
  .village-quick-actions{gap:4px!important}
  .village-quick-actions button{min-width:76px!important;padding:4px 6px!important}
 }
+
+
+/* Final board dimensions and projected edit-grid alignment */
+@media (orientation:landscape){
+ .village-grid{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important}
+ body.edit-mode .village-grid .plot{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ body.edit-mode .village-grid .plot:after{display:none!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+ .village-grid{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important}
+}
