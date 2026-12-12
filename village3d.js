@@ -409,9 +409,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       velocityX*=.90;velocityZ*=.90;
       inertiaFrame=requestAnimationFrame(runInertia);
     };
-    const panBy=(dx,dy)=>{
-      const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-      view.x-=dx*scale;view.z-=dy*scale*1.1;clampView();applyView();
+    const panBy=(fromX,fromY,toX,toY)=>{
+      const from=screenToGround(fromX,fromY),to=screenToGround(toX,toY);
+      if(from&&to){view.x+=from.x-to.x;view.z+=from.z-to.z;}
+      clampView();applyView();
     };
     frame.addEventListener("pointerdown",e=>{
       if(ignored(e.target))return;
@@ -440,23 +441,25 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       if(pointers.size>=2&&pinchStart){
         const pts=[...pointers.values()],d=distance(pts[0],pts[1]);
         const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
-        if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
+        const anchor=screenToGround(pinchStart.midX,pinchStart.midY);
+        if(pinchStart.distance>0){
+          zoomAt(pinchStart.zoom*d/pinchStart.distance);
+          smoothZoom=view.zoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();
+        }
+        const under=screenToGround(midX,midY);
+        if(anchor&&under){view.x+=anchor.x-under.x;view.z+=anchor.z-under.z;}
         document.body.classList.toggle("map-zoomed",view.zoom>=1.35);
-        const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-        view.x-=(midX-pinchStart.midX)*scale;
-        view.z-=(midY-pinchStart.midY)*scale*1.1;
-        pinchStart.midX=midX;pinchStart.midY=midY;
+        pinchStart.distance=d;pinchStart.zoom=view.zoom;pinchStart.midX=midX;pinchStart.midY=midY;
         clampView();applyView();suppressNextClick=true;e.preventDefault();return;
       }
       if(panStart&&pointers.size===1){
         const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;
         if(Math.hypot(dx,dy)>7)panStart.moved=true;
         if(panStart.moved){
-          panBy(e.clientX-previous.x,e.clientY-previous.y);
+          const worldFrom=screenToGround(previous.x,previous.y),worldTo=screenToGround(e.clientX,e.clientY);
+          panBy(previous.x,previous.y,e.clientX,e.clientY);
           const now=Date.now(),dt=Math.max(8,now-lastMoveTime);
-          const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-          velocityX=-(e.clientX-previous.x)*scale*16/dt;
-          velocityZ=-(e.clientY-previous.y)*scale*1.1*16/dt;
+          if(worldFrom&&worldTo){velocityX=(worldFrom.x-worldTo.x)*16/dt;velocityZ=(worldFrom.z-worldTo.z)*16/dt;}
           lastMoveTime=now;suppressNextClick=true;e.preventDefault();
         }
       }
@@ -524,14 +527,18 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const interactionRaycaster=new THREE.Raycaster();
   const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const groundHit=new THREE.Vector3();
-  function screenToCell(clientX,clientY){
+  function screenToGround(clientX,clientY){
     if(!camera||!frame)return null;
     const r=frame.getBoundingClientRect();
     const ndc=new THREE.Vector2(((clientX-r.left)/r.width)*2-1,-((clientY-r.top)/r.height)*2+1);
     camera.updateMatrixWorld(true);
     interactionRaycaster.setFromCamera(ndc,camera);
     if(!interactionRaycaster.ray.intersectPlane(groundPlane,groundHit))return null;
-    const x=Math.floor(groundHit.x/1.48+12),y=Math.floor(groundHit.z/1.48+10);
+    return {x:groundHit.x,z:groundHit.z};
+  }
+  function screenToCell(clientX,clientY){
+    const point=screenToGround(clientX,clientY);if(!point)return null;
+    const x=Math.floor(point.x/1.48+12),y=Math.floor(point.z/1.48+10);
     if(x<0||y<0||x>=24||y>=20)return null;
     return {x,y};
   }
@@ -560,6 +567,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     return {left:left-gr.left,top:top-gr.top,width:right-left,height:bottom-top};
   }
   window.CRASHBASH_VILLAGE={
+    screenToGround,
     screenToCell,
     projectCellRect,
     previewBuildingPosition,
