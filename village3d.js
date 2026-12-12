@@ -4,8 +4,9 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
   let renderer,scene,camera,world,raf=0,resizeObserver;
-  let view={x:-11.84,z:-11.84,zoom:1};
-  const smoothPan={x:-11.84,z:-11.84};
+  let view={x:0,z:0,zoom:.86};
+  const smoothPan={x:0,z:0};
+  let smoothZoom=.86;
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
@@ -88,6 +89,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(type==="barracks"){for(const x of [-.48,.48])g.add(box(.22,.32,.08,materials.glass,x,.95,D*.4));}
       }
     }
+    g.scale.setScalar(w<=1?1:(w<=2?.88:.94));
     return g;
   }
   function init(){
@@ -99,13 +101,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
       scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,58,112);
       camera=new THREE.OrthographicCamera(-18,18,11,-11,.1,150);
-      camera.position.set(view.x,22,view.z+10);camera.lookAt(view.x,0,view.z);
+      camera.position.set(view.x,24,view.z+13);camera.lookAt(view.x,0,view.z);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
       sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(36.3,30.3),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
-      const inner=new THREE.Mesh(new THREE.PlaneGeometry(35.5,29.6),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
+      const floor=new THREE.Mesh(new THREE.PlaneGeometry(58,50),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
+      const inner=new THREE.Mesh(new THREE.PlaneGeometry(36.2,30.5),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Exact 24 x 20 placement grid; rendered only in edit mode.
       const gridPoints=[];
       for(let x=0;x<=24;x++){const px=(x-12)*1.48;gridPoints.push(new THREE.Vector3(px,.012,-14.8),new THREE.Vector3(px,.012,14.8));}
@@ -118,9 +120,36 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       editModeObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});
       // Stone path leading to the town hall.
       for(let i=0;i<7;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(.8,.07,.55),materials.stone);stone.position.set((i-3)*.95,.035,3.6);stone.rotation.y=(i%2-.5)*.12;stone.receiveShadow=true;world.add(stone);}
-      // Decorative trees and rocks around the village edge.
-      [[ -14.1,-11,.9],[-13.8,-4,.75],[-14,4,.9],[-13.8,10.8,.75],[14,-11,.8],[14,0,.95],[13.8,10.7,.8],[-7.5,-11.2,.65],[7.5,11.2,.7]].forEach(v=>tree(...v));
-      for(let i=0;i<13;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+(i%3)*.07,0),materials.stoneDark);rock.position.set(-6.3+(i*1.03)%12,.08,((i*7)%11)-5.3);rock.scale.y=.55;rock.castShadow=true;world.add(rock);}
+      // Dense decorative forest ring. All foliage stays outside the 24 x 20 buildable board.
+      function bush(x,z,s=1){
+        const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+        for(const [ox,oy,oz,r,m] of [[-.28,.38,0,.43,materials.leaf2],[.16,.42,.12,.48,materials.leaf],[.42,.3,-.12,.34,materials.leaf2]]){
+          const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m);leaf.position.set(ox,oy,oz);leaf.scale.y=.78;leaf.castShadow=true;g.add(leaf);
+        }
+        world.add(g);
+      }
+      function borderRock(x,z,s=1){
+        const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.38*s,1),materials.stoneDark);
+        rock.position.set(x,.12*s,z);rock.scale.set(1.25,.62,.9);rock.rotation.y=(x+z)*.17;rock.castShadow=true;rock.receiveShadow=true;world.add(rock);
+      }
+      for(let i=0;i<18;i++){
+        const z=-22+i*2.55;
+        tree(-21-(i%3)*1.45,z,.82+(i%4)*.17);
+        tree(21+(i%3)*1.45,z+.7,.86+((i+2)%4)*.16);
+        if(i%2===0){bush(-19.1,z+1.05,.9);bush(19.1,z-.8,.95);}
+        if(i%3===0){borderRock(-18.9,z-.4,.8+(i%2)*.25);borderRock(18.9,z+1,.9);}
+      }
+      for(let i=0;i<22;i++){
+        const x=-26+i*2.45;
+        tree(x,-18.1-(i%3)*1.35,.8+(i%4)*.16);
+        tree(x+.75,18.1+((i+1)%3)*1.35,.82+((i+2)%4)*.15);
+        if(i%2===0){bush(x+.35,-17.1,.92);bush(x-.45,17.1,.9);}
+      }
+      for(let i=0;i<12;i++){
+        const x=-25+i*4.5;
+        tree(x,-23.2,.95+(i%3)*.18);tree(x+1.2,23.2,.9+((i+1)%3)*.18);
+        borderRock(x+1,-17.2,.8);borderRock(x-1,17.2,.85);
+      }
       syncBuildings();resize();
       const observer=new MutationObserver(syncBuildings);observer.observe(grid,{childList:true,subtree:true,attributes:true,attributeFilter:["style","data-grid-x","data-grid-y"]});
       resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);
@@ -165,27 +194,26 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     if(!renderer||!frame)return;const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight),aspect=w/h;
     renderer.setSize(w,h,false);
     const frustumH=aspect>1.3?17.5:22,frustumW=frustumH*aspect;
-    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=view.zoom;camera.updateProjectionMatrix();updateGridOverlay();
+    camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();
   }
 
   function applyView(){
-    camera.zoom=view.zoom;
-    camera.updateProjectionMatrix();
+    if(camera)camera.updateProjectionMatrix();
   }
   function zoomAt(next){
-    view.zoom=Math.max(.62,Math.min(3.2,next));
+    view.zoom=Math.max(.55,Math.min(2.6,next));
     applyView();
   }
   function setupMapGestures(){
     frame.style.touchAction="none";
-    const ignored=el=>!!el.closest(".village-quick-actions");
+    const ignored=el=>!!el.closest(".village-quick-actions")||!!(document.body.classList.contains("edit-mode")&&el.closest(".building"));
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     let lastMoveTime=0,velocityX=0,velocityZ=0,inertiaFrame=0;
     const clampView=()=>{
       const halfW=(camera.right-camera.left)/(2*view.zoom);
       const halfH=(camera.top-camera.bottom)/(2*view.zoom);
-      const limitX=17.76;
-      const limitZ=14.8;
+      const limitX=Math.max(0,17.76-halfW*.45);
+      const limitZ=Math.max(0,14.8-halfH*.45);
       view.x=Math.max(-limitX,Math.min(limitX,view.x));
       view.z=Math.max(-limitZ,Math.min(limitZ,view.z));
     };
@@ -269,8 +297,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function animate(){
     if(!renderer||document.hidden){raf=0;return;}
     raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
-    smoothPan.x+=(view.x-smoothPan.x)*.24;smoothPan.z+=(view.z-smoothPan.z)*.24;
-    camera.position.set(smoothPan.x,22,smoothPan.z+10);
+    smoothPan.x+=(view.x-smoothPan.x)*.22;smoothPan.z+=(view.z-smoothPan.z)*.22;
+    const nextZoom=smoothZoom+(view.zoom-smoothZoom)*.2;
+    if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
+    camera.position.set(smoothPan.x,24,smoothPan.z+13);
     camera.lookAt(smoothPan.x,0,smoothPan.z);
     camera.updateMatrixWorld();updateGridOverlay();
     for(const obj of objects.values()){
