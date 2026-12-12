@@ -693,15 +693,17 @@ body.edit-mode .village-bottom-actions [data-quick="edit"]{background:linear-gra
 }
 
 
-/* CRASH BASH full village editor */
-.editor-toolbar{display:none;position:absolute;z-index:45;left:50%;top:12px;transform:translateX(-50%);width:min(94%,760px);padding:8px 10px;border:1px solid #d5bd79;border-radius:13px;background:linear-gradient(145deg,#172b20f5,#0d1712f2);box-shadow:0 8px 26px #0009;backdrop-filter:blur(12px);color:#fff4d1;pointer-events:auto}
-.editor-toolbar.visible{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.editor-toolbar-title{font-size:10px;font-weight:900;letter-spacing:1.2px;white-space:nowrap}
-.editor-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
-.editor-toolbar button{min-height:32px;padding:6px 10px;border:1px solid #71836d;border-radius:8px;background:#263b2b;color:#f4f0dc;font-size:9px;font-weight:900;letter-spacing:.3px}
+/* CRASH BASH full village editor — compact right-side vertical menu */
+.editor-toolbar{display:none;position:absolute;z-index:35;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:clamp(112px,15vw,150px);max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain;padding:8px 7px;border:1px solid #d5bd79;border-radius:13px;background:linear-gradient(145deg,#172b20f5,#0d1712f2);box-shadow:0 8px 26px #0009;backdrop-filter:blur(12px);color:#fff4d1;pointer-events:auto}
+.editor-toolbar.visible{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px}
+.editor-toolbar-title{font-size:9px;font-weight:900;letter-spacing:.8px;line-height:1.3;text-align:center;white-space:normal;padding:3px 1px 6px;border-bottom:1px solid #d5bd794a}
+.editor-toolbar-actions{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+.editor-toolbar button{width:100%;min-height:35px;padding:7px 5px;border:1px solid #71836d;border-radius:8px;background:#263b2b;color:#f4f0dc;font-size:9px;font-weight:900;letter-spacing:.1px;line-height:1.2;white-space:normal}
 .editor-toolbar button:disabled{opacity:.35}
 .editor-toolbar button.active{background:#9b702a;border-color:#ffe09a}
 .editor-toolbar [data-editor="save"]{background:linear-gradient(145deg,#5b9c50,#28613b);border-color:#b9e8a4}
 .editor-toolbar [data-editor="cancel"]{background:#713c35;border-color:#c78c7e}
 .village-grid .building.group-selected:after{content:"";position:absolute;inset:-4px;border:2px dashed #ffe27b;border-radius:9px;box-shadow:0 0 12px #ffe27b99;pointer-events:none}
-@media (orientation:landscape) and (max-height:520px){.editor-toolbar{top:5px;padding:5px 7px}.editor-toolbar button{min-height:27px;padding:4px 7px;font-size:8px}.editor-toolbar-title{font-size:8px}}
+@media (orientation:landscape) and (max-height:520px){.editor-toolbar{right:max(5px,env(safe-area-inset-right));width:clamp(104px,13vw,126px);max-height:calc(100% - 12px);padding:5px 5px;gap:5px}.editor-toolbar.visible{gap:5px}.editor-toolbar-title{font-size:8px;padding:2px 1px 4px}.editor-toolbar-actions{gap:4px}.editor-toolbar button{min-height:29px;padding:5px 3px;font-size:8px}}
+@media (orientation:landscape) and (max-width:700px){.editor-toolbar{width:104px;right:max(4px,env(safe-area-inset-right))}.editor-toolbar button{font-size:7px}}
+
