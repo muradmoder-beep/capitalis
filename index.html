@@ -6,10 +6,17 @@
   <meta name="theme-color" content="#17251d">
   <meta name="description" content="CRASH BASH — стратегия о строительстве деревни и сражениях.">
   <title>CRASH BASH</title>
-  <link rel="stylesheet" href="style.css?v=20261212-13">
+  <link rel="stylesheet" href="style.css?v=20261212-16">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
+  <div id="rotateGate" class="orientation-gate" aria-live="polite">
+    <div class="gate-card"><div class="gate-logo">⚔️</div><div class="gate-title">CRASH BASH</div><div class="gate-subtitle">ТВОЯ ДЕРЕВНЯ ЖДЁТ ТЕБЯ</div><div class="rotate-phone">▰ <span>↻</span></div><h1>Переверни экран</h1><p>Играй в горизонтальном режиме и получай больше удовольствия от игры!</p><div class="gate-hint">Поверни телефон боком</div></div>
+  </div>
+  <div id="splashScreen" class="splash-screen" aria-label="Загрузка CRASH BASH">
+    <div class="splash-shade"></div><div class="splash-brand"><span>CRASH</span><b>BASH</b></div>
+    <div class="splash-bottom"><div class="splash-loading">ЗАГРУЗКА ИГРЫ <span class="loading-dots">•••</span></div><div class="splash-track"><i></i></div><div class="splash-tip">СОВЕТ: РАЗВИВАЙ ДЕРЕВНЮ И СОБИРАЙ АРМИЮ!</div></div>
+  </div>
   <div id="app">
     <header class="topbar">
       <div class="brand"><span class="brand-mark">⚔</span><div><b>CRASH BASH</b><small>ТВОЯ ДЕРЕВНЯ</small></div></div>
@@ -103,6 +110,36 @@
     </nav>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="game.js?v=20261212-15"></script>
+  <script>
+  (() => {
+    const gate=document.getElementById('rotateGate');
+    const splash=document.getElementById('splashScreen');
+    const app=document.getElementById('app');
+    const landscape=window.matchMedia('(orientation: landscape)');
+    let splashShown=false;
+    function updateOrientation(){
+      const wide=landscape.matches || window.innerWidth>window.innerHeight;
+      document.body.classList.toggle('is-portrait',!wide);
+      document.body.classList.toggle('is-landscape',wide);
+      if(gate)gate.classList.toggle('visible',!wide);
+      if(!wide){if(splash)splash.classList.remove('visible');if(app)app.style.visibility='hidden';return;}
+      if(app)app.style.visibility='visible';
+      if(!splashShown&&splash){
+        splashShown=true;splash.classList.add('visible');
+        window.setTimeout(()=>splash.classList.remove('visible'),2600);
+      }
+    }
+    updateOrientation();
+    landscape.addEventListener?.('change',updateOrientation);
+    window.addEventListener('resize',updateOrientation);
+    window.addEventListener('orientationchange',updateOrientation);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateOrientation();});
+    // Best effort only: iOS may require a user gesture and may ignore orientation locking.
+    document.addEventListener('pointerdown',()=>{
+      try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
+    },{once:true,passive:true});
+  })();
+  </script>
+  <script src="game.js?v=20261212-16"></script>
 </body>
 </html>
