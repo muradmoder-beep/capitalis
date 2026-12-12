@@ -66,7 +66,7 @@
     setText("hudGold",money(state.gold));setText("hudElixir",money(state.elixir));setText("hudGems",money(state.gems));
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
-  const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1],archertower:[2,2],mortar:[2,2],armycamp:[3,3]};
+  const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
   function fitsBuilding(x,y,w,h,ignoreId=null){
     if(x<0||y<0||x+w>MAP_WIDTH||y+h>MAP_HEIGHT)return false;
@@ -328,6 +328,7 @@
         cell.setAttribute("aria-label","Свободная клетка "+(x+1)+", "+(y+1));
         cell.addEventListener("click",()=>{
           if(pendingBuild){placeBuilding(pendingBuild,x,y);return;}
+          if(buildMode&&!editMode){closeBuildMode();return;}
           if(!editMode){
             if(hasBuildingSelection){hasBuildingSelection=false;renderVillage();}
             return;
@@ -432,8 +433,33 @@
     }
   }
   $("buildingInfoButton")?.addEventListener("click",()=>toast("Характеристики выбранного здания показаны в этой панели."));
+  $("deleteBuildingButton")?.addEventListener("click",()=>{
+    const b=state.buildings.find(v=>String(v.id)===String(state.selected));
+    if(!b)return;
+    if(b.type==="townhall"){toast("Ратушу нельзя убрать");return;}
+    const item=catalog.find(v=>v.type===b.type),refund=item?Math.floor(item.cost*.5):0,currency=item?.currency||"gold";
+    if(!window.confirm("Убрать здание «"+b.name+"»? Вернётся "+refund+" "+(currency==="gold"?"золота":"эликсира")+". Это действие нельзя отменить."))return;
+    state.buildings=state.buildings.filter(v=>String(v.id)!==String(b.id));
+    if(refund)state[currency]+=refund;
+    hasBuildingSelection=false;pendingBuild=null;state.selected=state.buildings[0]?.id||null;
+    save();renderAll();toast("Здание убрано · возвращено "+refund+" ресурсов");
+  });
+  function closeBuildMode(showMessage=true){
+    if(!buildMode)return;
+    buildMode=false;pendingBuild=null;clearPlacementPreview();
+    document.body.classList.remove("shop-open");
+    const shopButton=document.querySelector('[data-quick="shop"]');
+    if(shopButton){shopButton.querySelector("b").textContent="СТРОИТЬ";shopButton.setAttribute("aria-label","Открыть строительство");}
+    renderBuildList();renderVillage();
+    if(showMessage)toast("Строительство закрыто");
+  }
   function renderBuildList() {
     const el=$("buildList");el.innerHTML="";
+    if(buildMode){
+      const close=document.createElement("button");close.type="button";close.className="build-close-card";
+      close.innerHTML="<span>✕</span><b>ЗАКРЫТЬ</b>";
+      close.addEventListener("click",()=>closeBuildMode());el.appendChild(close);
+    }
     catalog.forEach(item=>{
       const count=state.buildings.filter(b=>b.type===item.type).length;
       const hallLevel=state.buildings.find(b=>b.type==="townhall")?.level||1;
@@ -500,8 +526,8 @@
     else if(action==="tasks")showScreen("tasksScreen");
     else if(action==="shop"){
       showScreen("villageScreen");
-      if(buildMode){buildMode=false;pendingBuild=null;clearPlacementPreview();document.body.classList.remove("shop-open");renderBuildList();toast("Строительство закрыто");}
-      else{if(editMode)setEditMode(false);buildMode=true;pendingBuild=null;document.body.classList.add("shop-open");renderBuildList();toast("Выбери постройку — призрак покажет размер и свободное место");}
+      if(buildMode)closeBuildMode();
+      else{if(editMode)setEditMode(false);buildMode=true;pendingBuild=null;document.body.classList.add("shop-open");btn.querySelector("b").textContent="ЗАКРЫТЬ";btn.setAttribute("aria-label","Закрыть строительство");renderBuildList();toast("Выбери постройку — призрак покажет её увеличенный размер");}
     }
     else if(action==="edit"){showScreen("villageScreen");if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");}setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
