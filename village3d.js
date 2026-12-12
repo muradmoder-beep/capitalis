@@ -15,6 +15,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
+  let animatedObjects=[];
   let sunLight=null;
   const clock=new THREE.Clock();
   const palette={
@@ -192,6 +193,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
     }
     g.scale.setScalar(w<=1?.92:(w<=2?.88:.90));
+    const selectionRing=new THREE.Mesh(new THREE.TorusGeometry(Math.max(W,D)*.52,.035,6,40),new THREE.MeshBasicMaterial({color:0xffdf72,transparent:true,opacity:.82,depthWrite:false}));
+    selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=.32;selectionRing.visible=false;g.add(selectionRing);g.userData.selectionRing=selectionRing;
     const levelBadge=makeLevelBadge(level);
     levelBadge.position.set(0,.38,D*.54);
     levelBadge.visible=view.zoom>=1.35;
@@ -312,12 +315,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       const id=node.dataset.buildingId;if(!id)return;alive.add(id);
       const type=node.dataset.buildingType||"barracks",x=Number(node.dataset.gridX)||0,z=Number(node.dataset.gridY)||0,w=Number(node.dataset.gridW)||2,h=Number(node.dataset.gridH)||2,level=Number(node.dataset.buildingLevel)||1,selected=node.classList.contains("selected");
       const key=id+":"+type+":"+x+":"+z+":"+w+":"+h+":"+level;
-      const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;return;}
+      const old=objects.get(id);if(old?.userData.key===key){old.userData.selected=selected;if(old.userData.selectionRing)old.userData.selectionRing.visible=selected;return;}
       if(old){world.remove(old);disposeBuildingObject(old);}
-      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
+      const obj=makeBuilding(type,w,h,level);obj.position.set((x+w/2-12)*1.48,0,(z+h/2-10)*1.48);obj.userData.key=key;obj.userData.type=type;obj.userData.selected=selected;if(obj.userData.selectionRing)obj.userData.selectionRing.visible=selected;obj.userData.spawnAt=performance.now();if(!reducedMotion)obj.scale.setScalar(.08);world.add(obj);objects.set(id,obj);shadowSceneChanged=true;
     });
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
+    animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||obj.userData.levelBadge||obj.userData.selectionRing);
   }
   // Reuse projection vectors: avoid allocating arrays and Vector3 objects while the camera moves.
   const overlayCorners=[
@@ -463,10 +467,13 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
   }
   function updateAmbientAnimations(t,now){
-    for(const obj of objects.values()){
-      if(obj.userData.spawnAt){const p=Math.min(1,(now-obj.userData.spawnAt)/360);const eased=1-Math.pow(1-p,3);obj.scale.setScalar(.08+eased*.92);if(p>=1)obj.userData.spawnAt=0;}
-      if(obj.userData.levelBadge)obj.userData.levelBadge.visible=view.zoom>=1.35||!!obj.userData.selected;
-      if(!reducedMotion){if(obj.userData.flag)obj.userData.flag.rotation.z=Math.sin(t*1.8)*.08;if(obj.userData.orb)obj.userData.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
+    const showLevels=view.zoom>=1.35;
+    for(let i=0;i<animatedObjects.length;i++){
+      const obj=animatedObjects[i],data=obj.userData;
+      if(data.spawnAt){const p=Math.min(1,(now-data.spawnAt)/360);const eased=1-Math.pow(1-p,3);obj.scale.setScalar(.08+eased*.92);if(p>=1)data.spawnAt=0;}
+      if(data.levelBadge){const visible=showLevels||!!data.selected;if(data.levelBadge.visible!==visible)data.levelBadge.visible=visible;}
+      if(!reducedMotion){if(data.flag)data.flag.rotation.z=Math.sin(t*1.8)*.08;if(data.orb)data.orb.position.y=1.85+Math.sin(t*2.2)*.07;}
+      if(data.selectionRing&&data.selected)data.selectionRing.material.opacity=.68+Math.sin(t*2.6)*.14;
     }
   }
   function animate(now=0){
