@@ -542,8 +542,26 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     obj.position.set((x+w/2-12)*1.48,0,(y+h/2-10)*1.48);
     updateBuildingHitTargets();
   }
+  function projectCellRect(x,y,w=1,h=1){
+    if(!camera||!frame||!grid)return null;
+    const fr=frame.getBoundingClientRect(),gr=grid.getBoundingClientRect();
+    const corners=[
+      new THREE.Vector3((x-12)*1.48,.04,(y-10)*1.48),
+      new THREE.Vector3((x+w-12)*1.48,.04,(y-10)*1.48),
+      new THREE.Vector3((x-12)*1.48,.04,(y+h-10)*1.48),
+      new THREE.Vector3((x+w-12)*1.48,.04,(y+h-10)*1.48)
+    ];
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(const p of corners){
+      p.project(camera);
+      const sx=fr.left+(p.x+1)*fr.width/2,sy=fr.top+(1-p.y)*fr.height/2;
+      left=Math.min(left,sx);right=Math.max(right,sx);top=Math.min(top,sy);bottom=Math.max(bottom,sy);
+    }
+    return {left:left-gr.left,top:top-gr.top,width:right-left,height:bottom-top};
+  }
   window.CRASHBASH_VILLAGE={
     screenToCell,
+    projectCellRect,
     previewBuildingPosition,
     refreshHitTargets:()=>{updateGridOverlay();updateBuildingHitTargets();}
   };
