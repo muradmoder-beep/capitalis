@@ -747,3 +747,16 @@ body.shop-open .village-top-actions button{
     pointer-events:none!important;
   }
 }
+
+/* CRASH BASH — Clash-style placement preview and touch targeting. */
+body.shop-open .village-grid{touch-action:pan-x pan-y}
+body.shop-open .village-grid .placement-preview{
+  display:block!important;visibility:visible!important;pointer-events:none!important;
+  border:2px solid #54f27c!important;background:rgba(48,220,95,.28)!important;
+  border-radius:8px;z-index:40!important;box-shadow:inset 0 0 0 1px #eaffef,0 0 16px #35f078aa!important;
+}
+body.shop-open .village-grid .placement-preview.invalid{
+  border-color:#ff4b45!important;background:rgba(255,45,45,.30)!important;
+  box-shadow:inset 0 0 0 1px #ffe4e4,0 0 16px #ff3939bb!important;
+}
+body.shop-open .village-grid .plot{touch-action:manipulation}
