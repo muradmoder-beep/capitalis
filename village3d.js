@@ -21,16 +21,16 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   let sunLight=null;
   const clock=new THREE.Clock();
   const palette={
-    grass:0x79a94b,grass2:0x65943e,stone:0xc9b88c,wood:0x80502e,
-    roof:0xb94a35,gold:0xe9bd4c,elixir:0x9d58c9,metal:0x65777b
+    grass:0x8bcf55,grass2:0x72b447,stone:0xe0d0a5,wood:0x986039,
+    roof:0xd34f3c,gold:0xffd34f,elixir:0xb66be0,metal:0x82999b
   };
   const mat=(color,roughness=.86,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const materials={
     grass:mat(palette.grass),grass2:mat(palette.grass2),soil:mat(0x5b7540),
     stone:mat(palette.stone),stoneDark:mat(0x81785f),wood:mat(palette.wood),
-    plaster:mat(0xe4c58c),redRoof:mat(0xa94132),goldRoof:mat(0xb78a3f),
+    plaster:mat(0xf1d49a),redRoof:mat(0xc94b38),goldRoof:mat(0xd5a64a),
     purple:mat(0x9856bd),purpleLight:mat(0xd49bed),metal:mat(palette.metal,.45,.28),
-    dark:mat(0x343b39),glass:mat(0x9bd9df,.25),leaf:mat(0x3e793a),leaf2:mat(0x629744),
+    dark:mat(0x343b39),glass:mat(0x9bd9df,.25),leaf:mat(0x438d3d),leaf2:mat(0x72ad48),
     white:mat(0xf1e4bb),gold:mat(0xf0c34f),water:mat(0x63c6d1,.25)
   };
   const box=(w,h,d,m,x=0,y=h/2,z=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;return o;};
