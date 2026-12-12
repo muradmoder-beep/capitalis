@@ -147,8 +147,29 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       }
       beam(-.52,1.86,-.38,.8,.09,.09,materials.gold,-.55);
       beam(.52,1.86,-.38,.8,.09,.09,materials.gold,.55);
-      g.add(box(.1,.55,.1,materials.metal,0,2.05,-.2));
-      g.add(box(.48,.25,.04,materials.redRoof,.25,2.15,-.2));
+      // A small red-and-gold banner crowns the training hall and moves with the breeze.
+      beam(0,2.05,-.2,.1,.62,.1,materials.metal);
+      const barracksFlag=new THREE.Group();
+      barracksFlag.position.set(.04,2.25,-.2);
+      barracksFlag.add(box(.5,.27,.045,materials.redRoof,.25,0,0));
+      barracksFlag.add(box(.34,.055,.055,materials.gold,.25,.075,.025));
+      barracksFlag.add(box(.34,.055,.055,materials.gold,.25,-.075,.025));
+      barracksFlag.add(sphere(.065,materials.gold,.25,0,.045));
+      g.add(barracksFlag);g.userData.flag=barracksFlag;
+      // Training yard: a timber practice dummy and a compact weapon rack.
+      beam(-1.02,.92,.62,.12,1.05,.12,materials.wood);
+      beam(-1.02,1.12,.62,.68,.12,.12,materials.wood);
+      sphere(.2,materials.wood,-1.02,1.62,.62);
+      const dummyShield=new THREE.Mesh(new THREE.ConeGeometry(.2,.3,5),materials.redRoof);
+      dummyShield.position.set(-1.02,1.12,.72);dummyShield.rotation.z=Math.PI;g.add(dummyShield);
+      beam(1.02,.65,.58,.72,.1,.1,materials.wood);
+      beam(.72,.93,.58,.08,.62,.08,materials.wood);
+      beam(1.32,.93,.58,.08,.62,.08,materials.wood);
+      for(const sx of [.82,1.02,1.22]){
+        const practiceBlade=box(.045,.58,.045,materials.metal,sx,.98,.62);
+        practiceBlade.rotation.z=-.12;
+        beam(sx,.67,.68,.2,.045,.055,materials.gold);
+      }
       // Crossed golden beams and a bold shield mark the barracks entrance.
       beam(-.48,1.92,D*.405,.48,.075,.075,materials.gold,-.48);
       beam(.48,1.92,D*.405,.48,.075,.075,materials.gold,.48);
