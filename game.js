@@ -12,7 +12,7 @@
       {id:7,type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",level:1,x:4,y:3,desc:"Хранит эликсир"}
     ],
     selected:1, trained:0, queue:[], tasks:{build:false,train:false,battle:false}, shieldUntil:0,
-    playerName:"Исследователь",settings:{haptics:true,confirmDelete:true,compactEffects:true},inbox:[]
+    playerName:"Исследователь",settings:{haptics:true,confirmDelete:true,compactEffects:true},inbox:[],troopRoster:{fighter:0,archer:0,giant:0}
   };
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
@@ -20,6 +20,8 @@
   state.playerName=String(state.playerName||"Исследователь").slice(0,16);
   state.settings=Object.assign({},defaults.settings,state.settings||{});
   if(!Array.isArray(state.inbox))state.inbox=[];
+  state.troopRoster=Object.assign({fighter:0,archer:0,giant:0},state.troopRoster||{});
+  state.queue=Array.isArray(state.queue)?state.queue.map(unit=>Object.assign({type:"fighter",startedAt:(Number(unit.doneAt)||Date.now())-10000,duration:10000},unit)):[];
   document.body.classList.toggle("reduced-effects",!!state.settings.compactEffects);
   let pendingBuild=null, buildMode=false;
   let toastTimeout = null;
@@ -495,25 +497,51 @@
     if(!editMode)save();
     renderAll();toast(item.name+" построена!"+(pendingBuild?" Выбери место для следующей.":""));
   }
+  const TROOPS={fighter:{name:"Боец",icon:"🪖",cost:50,time:10000,space:1,desc:"Надёжный воин ближнего боя"},archer:{name:"Лучница",icon:"🏹",cost:80,time:15000,space:1,desc:"Стреляет на расстоянии"},giant:{name:"Гигант",icon:"🗿",cost:250,time:30000,space:5,desc:"Медленный, но очень выносливый"}};
+  function armyCapacity(){return state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0)||20;}
+  function armyUsed(){return state.trained+state.queue.reduce((sum,u)=>sum+(TROOPS[u.type||"fighter"]?.space||1),0);}
   function renderQueue() {
-    const campCapacity=state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0);
-    const capacity=campCapacity||20;
-    $("campCount").textContent=state.trained+" / "+capacity;$("armyCount").textContent=state.trained+" войск";
+    const capacity=armyCapacity();
+    $("campCount").textContent=armyUsed()+" / "+capacity;$("armyCount").textContent=state.trained+" войск";
     const q=$("trainingQueue");q.innerHTML="";
+    const roster=$("troopRoster");
+    if(roster)roster.textContent="🪖 "+(state.troopRoster.fighter||0)+"  ·  🏹 "+(state.troopRoster.archer||0)+"  ·  🗿 "+(state.troopRoster.giant||0);
     if(!state.queue.length){q.className="queue-empty";q.textContent=state.trained?"Все бойцы готовы к бою.":"Пока никого нет в очереди.";return;}
     q.className="";
-    state.queue.forEach((unit,i)=>{const row=document.createElement("div");row.className="queue-unit";row.innerHTML="<span>🪖 Боец "+(i+1)+"</span><b>"+Math.max(0,Math.ceil((unit.doneAt-Date.now())/1000))+" сек.</b>";q.appendChild(row);});
+    state.queue.forEach((unit,i)=>{
+      const troop=TROOPS[unit.type||"fighter"]||TROOPS.fighter;
+      const remaining=Math.max(0,unit.doneAt-Date.now()),progress=Math.max(0,Math.min(100,100*(1-remaining/(unit.duration||troop.time))));
+      const row=document.createElement("div");row.className="queue-unit training-unit";
+      const info=document.createElement("div");info.className="training-unit-info";
+      const name=document.createElement("b");name.textContent=troop.icon+" "+troop.name;
+      const timer=document.createElement("small");timer.textContent=Math.ceil(remaining/1000)+" сек. · "+troop.space+" места";
+      const track=document.createElement("div");track.className="training-progress";
+      const fill=document.createElement("i");fill.style.width=progress+"%";track.appendChild(fill);
+      info.append(name,timer,track);
+      const cancel=document.createElement("button");cancel.type="button";cancel.className="training-cancel";cancel.dataset.cancelTraining=String(i);cancel.textContent="✕";
+      row.append(info,cancel);q.appendChild(row);
+    });
   }
-  function train() {
+  function train(type="fighter") {
+    const troop=TROOPS[type]||TROOPS.fighter;
     if(!state.buildings.some(b=>b.type==="barracks")){toast("Сначала построй казарму");return;}
-    const campCapacity=state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0)||20;
-    if(state.trained+state.queue.length>=campCapacity){toast("Армейский лагерь заполнен");return;}
-    if(state.elixir<50){toast("Недостаточно эликсира");return;}
-    state.elixir-=50;state.queue.push({doneAt:Date.now()+10000});save();renderAll();toast("Боец добавлен в очередь");
+    if(armyUsed()+troop.space>armyCapacity()){toast("Недостаточно места в армейском лагере");return;}
+    if(state.elixir<troop.cost){toast("Недостаточно эликсира");return;}
+    state.elixir-=troop.cost;
+    state.queue.push({type,startedAt:Date.now(),duration:troop.time,doneAt:Date.now()+troop.time});
+    save();renderAll();toast(troop.name+" добавлен в очередь");
   }
+  $("trainingQueue")?.addEventListener("click",event=>{
+    const button=event.target.closest("[data-cancel-training]");if(!button)return;
+    const index=Number(button.dataset.cancelTraining),unit=state.queue[index];if(!unit)return;
+    const troop=TROOPS[unit.type||"fighter"]||TROOPS.fighter;
+    state.queue.splice(index,1);state.elixir+=Math.floor(troop.cost*.5);
+    save();renderAll();toast("Обучение отменено · возвращено "+Math.floor(troop.cost*.5)+" эликсира");
+  });
+  document.querySelectorAll("[data-train-unit]").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
   function tick() {
     const now=Date.now();let changed=false;
-    state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;changed=true;return false;}return true;});
+    state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;const type=unit.type||"fighter";state.troopRoster[type]=(state.troopRoster[type]||0)+1;changed=true;return false;}return true;});
     state.buildings.forEach(b=>{if(b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)<=now){b.level++;b.upgradeFinishesAt=null;state.tasks.build=true;state.level=Math.max(state.level,Math.floor((state.buildings.reduce((a,v)=>a+v.level,0)-5)/3)+1);changed=true;toast(b.name+" улучшена!");}});
     const last=Number(state.lastTick||now), elapsed=Math.min(3600,(now-last)/1000);
     if(elapsed>0){state.buildings.forEach(b=>{if(b.type==="goldmine")state.gold+=elapsed*0.5*b.level;if(b.type==="elixir")state.elixir+=elapsed*0.5*b.level;});state.lastTick=now;changed=true;}
@@ -570,7 +598,7 @@
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeGameModal();});
   document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(["profile","settings","mail","alerts"].includes(action))openGameModal(action);}));
   
-  $("trainButton").addEventListener("click",train);
+  $("trainButton").addEventListener("click",()=>train("fighter"));
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
   let currentBattleId = null, currentBattleState = null, currentBattleUnits = 0, battleActionBusy = false;
@@ -785,7 +813,7 @@
   function renderAll(){renderResources();renderVillage();renderBuildList();renderQueue();renderTasks();}
   const originalTrain=train;
   $("trainButton").removeEventListener("click",originalTrain);
-  $("trainButton").addEventListener("click",()=>{train();if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
+  $("trainButton").addEventListener("click",()=>{train("fighter");if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
   const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const fullscreenButton = $("fullscreenButton");
