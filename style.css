@@ -95,7 +95,7 @@ body{padding:0}
   .builder-count{padding:4px 8px;font-size:10px}
   .village-frame{grid-column:1;grid-row:2/5;height:100%;min-height:0;border-width:3px;border-radius:11px}
   .map-sky{display:none}
-  .village-grid{inset:8px 10px 15px;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:2px;transform:none}
+  .village-grid{inset:8px 10px 15px;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:2px;transform:none}
   .plot{border-radius:3px;border-style:solid;border-color:#e5efcb22}
   .building .emoji{font-size:clamp(15px,4.2vh,29px)}
   .building .building-label{font-size:clamp(6px,1.35vh,9px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -121,7 +121,7 @@ body{padding:0}
   .army-card,.queue-card,.battle-card,.prep-card,.task-card{padding:8px;margin-bottom:6px}
   #battleScreen .prep-card{display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:auto auto 1fr auto;gap:5px;text-align:left}
   #battleScreen .prep-card>.eyebrow,#battleScreen .prep-card>p:first-of-type,#battleScreen #battleStats{grid-column:1/-1}
-  #battleScreen .battle-board{grid-column:1;grid-row:4/7;min-height:0;height:100%;margin:0;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:2px;padding:5px}
+  #battleScreen .battle-board{grid-column:1;grid-row:4/7;min-height:0;height:100%;margin:0;  #battleScreen .battle-board{grid-column:1;grid-row:4/7;min-height:0;height:100%;margin:0;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:2px;padding:5px}
   #battleScreen .battle-ground-cell{min-height:0;border-radius:2px}
   #battleScreen .battle-building{min-height:0;padding:2px;gap:1px;border-radius:4px}
   #battleScreen .battle-building b{font-size:clamp(6px,1.2vh,9px)}
@@ -135,7 +135,7 @@ body{padding:0}
 }
 @media (orientation:portrait){
   #app{max-width:none}
-  .village-grid{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
+  .village-grid{grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr))}
   .village-frame{height:min(64vh,560px)}
 }
 
@@ -175,7 +175,7 @@ body{padding:0}
     background:radial-gradient(ellipse at 50% 50%,transparent 35%,#1d3b20aa 100%),
     repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#d9edb52c calc(10% - 1px) 10%),
     repeating-linear-gradient(0deg,transparent 0 calc(12.5% - 1px),#d9edb52c calc(12.5% - 1px) 12.5%)}
-  .village-grid{inset:12px 15px 20px;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:3px;transform:none;z-index:1}
+  .village-grid{inset:12px 15px 20px;grid-template-columns:repeat(24,minmax(0,1fr));grid-template-rows:repeat(20,minmax(0,1fr));gap:3px;transform:none;z-index:1}
   .plot{border:1px solid #e6f4c51b;border-radius:7px;background:#d7e9ae09;box-shadow:inset 0 0 7px #18351a12}
   .plot.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#e2f0bf22;font-size:0}
   .plot.occupied{background:transparent;border-color:transparent}
@@ -237,7 +237,7 @@ body{padding:0}
   #villageScreen{height:100%;display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:24px minmax(0,1fr) 19px 66px!important;gap:3px!important}
   .village-heading{grid-column:1!important;grid-row:1!important;padding:0 8px!important}
   .village-frame{grid-column:1!important;grid-row:2!important;width:100%;height:100%;min-height:0;border-radius:16px}
-  .village-grid{inset:12px 15px 19px!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;gap:3px}
+  .village-grid{inset:12px 15px 19px!important;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important;gap:3px}
   #villageScreen>.section-title{grid-column:1!important;grid-row:3!important;display:flex!important;align-self:end;margin:0!important;padding:0 7px!important}
   #villageScreen>.section-title h2{font-size:11px!important}
   #villageScreen>.section-title span{font-size:8px}
@@ -256,7 +256,7 @@ body{padding:0}
 }
 
 /* Multi-cell illustrated buildings on the village grid */
-.village-grid{grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;transform:none!important;isolation:isolate}
+.village-grid{grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important;transform:none!important;isolation:isolate}
 .plot{width:100%;height:100%;min-width:0;min-height:0;padding:0;appearance:none;display:block;position:relative;z-index:0;cursor:pointer}
 .plot.empty{background:linear-gradient(145deg,#ffffff0b,#203b1b12);border:1px solid #dff0bd20}
 .plot.empty:after{content:"";position:absolute;width:5px;height:5px;border-radius:50%;background:#e8f4ce26;left:50%;top:50%;transform:translate(-50%,-50%)}
@@ -340,7 +340,7 @@ body{padding:0}
  .village-frame{position:absolute;inset:0;width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
  .village-frame:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07140b55 0%,transparent 23%,transparent 72%,#07140b66 100%);z-index:1;pointer-events:none}
  .map-sky{display:none}
- .village-grid{inset:76px 15% 68px 4%!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important;gap:3px!important;z-index:3!important}
+ .village-grid{inset:76px 15% 68px 4%!important;grid-template-columns:repeat(24,minmax(0,1fr))!important;grid-template-rows:repeat(20,minmax(0,1fr))!important;gap:3px!important;z-index:3!important}
  .village-grid .plot{border-color:#e7f6c51a!important}
  .village-grid .building-label{font-size:clamp(6px,1.05vh,10px)!important}
  .village-quick-actions{z-index:32!important;right:13px!important;top:50%!important;transform:translateY(-50%)!important;gap:8px!important}
@@ -384,8 +384,8 @@ body{padding:0}
  .resources{top:calc(var(--cb-tg-top) + 7px)!important;left:auto!important;right:var(--cb-tg-right)!important;transform:none!important;width:min(430px,45vw)!important}
  .village-grid{
   inset:calc(var(--cb-tg-top) + 64px) 15% calc(var(--cb-tg-bottom) + 63px) 4%!important;
-  grid-template-columns:repeat(10,minmax(0,1fr))!important;
-  grid-template-rows:repeat(8,minmax(0,1fr))!important;
+  grid-template-columns:repeat(24,minmax(0,1fr))!important;
+  grid-template-rows:repeat(20,minmax(0,1fr))!important;
   gap:4px!important;
   padding:5px!important;
   border:1px solid #e8d99a66;
@@ -799,3 +799,7 @@ body.shop-open .village-grid .plot{touch-action:manipulation}
 .village-grid .building:not([data-building-type="wall"]) .building-art{transform:scale(1)!important}
 .village-grid .building[data-building-type="wall"] .building-label{font-size:6px!important;opacity:.72}
 .selected-actions #deleteBuildingButton{background:linear-gradient(145deg,#9a493b,#632b25)!important;border:1px solid #e5a08a!important;color:#fff5e9!important}
+
+/* Selected building actions: keep all three controls usable on a phone. */
+.selected-actions{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:wrap!important}
+.selected-actions button{flex:1 1 auto!important;min-width:0!important}
