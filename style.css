@@ -309,7 +309,7 @@ body{padding:0}
 .village-grid .plot{background:transparent!important;border-color:#e7f6c51b!important;box-shadow:none!important}
 .village-grid .plot:after{opacity:.16}
 .village-grid .building{background:transparent!important}
-.village-grid .building-art{opacity:0!important}
+.village-grid .building-art{opacity:0}
 .village-grid .building-label{position:relative;z-index:3;transform:translateY(3px);background:#17291bd9!important;border-color:#f0d48a88!important}
 .village-grid .building .lvl{z-index:4}
 .village-frame:before{z-index:1!important;pointer-events:none}
