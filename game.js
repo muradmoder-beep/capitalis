@@ -230,7 +230,8 @@
       return {building:item,btn:memberBtn,preview,dx:Number(item.x)-Number(b.x),dy:Number(item.y)-Number(b.y)};
     });
     draggedBuilding={id:b.id,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,x:Number(b.x),y:Number(b.y),originX:Number(b.x),originY:Number(b.y),valid:true,btn,building:b,grid,previews,offsetX,offsetY,members,movingIds};
-    try{grid.setPointerCapture(e.pointerId);}catch(_){}
+    // Keep the original building as the click target; pointer capture on the grid
+    // changes iOS click targeting and makes simple taps appear unresponsive.
     updateBuildingDrag(e);
   }
   function updateBuildingDrag(e){
@@ -274,6 +275,8 @@
     const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
     draggedBuilding=null;
     drag.previews.forEach(item=>{item.preview?.remove();item.btn?.classList.remove("dragging","dragging-valid","dragging-invalid");});
+    // A stationary pointer is a tap, not a move: preserve the DOM so its click fires.
+    if(!drag.moved&&!cancelled)return;
     suppressBuildingClick=true;
     if(!cancelled&&drag.moved&&drag.valid){
       pushEditorUndo();
@@ -293,7 +296,7 @@
       // Buildings can only be dragged inside the explicitly opened layout editor.
       // A long press during normal play/building must never switch modes.
       if(!editMode)return;
-      e.preventDefault();e.stopPropagation();
+      e.stopPropagation();
       startBuildingDrag(b,btn,grid,e);
     });
   }
