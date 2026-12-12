@@ -5,6 +5,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   if(!frame||!canvas||!grid)return;
   let renderer,scene,camera,world,raf=0,resizeObserver;
   let view={x:-11.84,z:-11.84,zoom:1};
+  const smoothPan={x:-11.84,z:-11.84};
   const pointers=new Map();
   let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
@@ -92,17 +93,17 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function init(){
     try{
       renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
       renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-      scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,48,92);
+      scene=new THREE.Scene();scene.background=null;scene.fog=new THREE.Fog(0x86b96b,58,112);
       camera=new THREE.OrthographicCamera(-18,18,11,-11,.1,150);
       camera.position.set(view.x,22,view.z+10);camera.lookAt(view.x,0,view.z);
       world=new THREE.Group();scene.add(world);
       scene.add(new THREE.HemisphereLight(0xfff2d5,0x557044,2.1));
       const sun=new THREE.DirectionalLight(0xffe3ad,3.2);sun.position.set(-8,15,10);sun.castShadow=true;
-      sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;scene.add(sun);
+      sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=24;sun.shadow.camera.bottom=-24;sun.shadow.normalBias=.035;sun.shadow.bias=-.00008;sun.shadow.radius=3;scene.add(sun);
       const floor=new THREE.Mesh(new THREE.PlaneGeometry(36.3,30.3),materials.grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;world.add(floor);
       const inner=new THREE.Mesh(new THREE.PlaneGeometry(35.5,29.6),materials.grass2);inner.rotation.x=-Math.PI/2;inner.position.y=-.025;inner.receiveShadow=true;world.add(inner);
       // Exact 24 x 20 placement grid; rendered only in edit mode.
@@ -168,12 +169,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
 
   function applyView(){
-    const target=new THREE.Vector3(view.x,0,view.z);
-    camera.position.set(view.x,22,view.z+10);
-    camera.lookAt(target);
     camera.zoom=view.zoom;
     camera.updateProjectionMatrix();
-    updateGridOverlay();
   }
   function zoomAt(next){
     view.zoom=Math.max(.62,Math.min(3.2,next));
@@ -196,12 +193,12 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     const runInertia=()=>{
       if(Math.hypot(velocityX,velocityZ)<.008){inertiaFrame=0;return;}
       view.x+=velocityX;view.z+=velocityZ;clampView();applyView();
-      velocityX*=.91;velocityZ*=.91;
+      velocityX*=.90;velocityZ*=.90;
       inertiaFrame=requestAnimationFrame(runInertia);
     };
     const panBy=(dx,dy)=>{
       const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-      view.x-=dx*scale;view.z+=dy*scale*1.1;clampView();applyView();
+      view.x-=dx*scale;view.z-=dy*scale*1.1;clampView();applyView();
     };
     frame.addEventListener("pointerdown",e=>{
       if(ignored(e.target))return;
@@ -233,7 +230,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
         const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
         view.x-=(midX-pinchStart.midX)*scale;
-        view.z+=(midY-pinchStart.midY)*scale*1.1;
+        view.z-=(midY-pinchStart.midY)*scale*1.1;
         pinchStart.midX=midX;pinchStart.midY=midY;
         clampView();applyView();suppressNextClick=true;e.preventDefault();return;
       }
@@ -245,7 +242,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
           const now=Date.now(),dt=Math.max(8,now-lastMoveTime);
           const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
           velocityX=-(e.clientX-previous.x)*scale*16/dt;
-          velocityZ=(e.clientY-previous.y)*scale*1.1*16/dt;
+          velocityZ=-(e.clientY-previous.y)*scale*1.1*16/dt;
           lastMoveTime=now;suppressNextClick=true;e.preventDefault();
         }
       }
@@ -272,6 +269,10 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   function animate(){
     if(!renderer||document.hidden){raf=0;return;}
     raf=requestAnimationFrame(animate);const t=clock.getElapsedTime();
+    smoothPan.x+=(view.x-smoothPan.x)*.24;smoothPan.z+=(view.z-smoothPan.z)*.24;
+    camera.position.set(smoothPan.x,22,smoothPan.z+10);
+    camera.lookAt(smoothPan.x,0,smoothPan.z);
+    camera.updateMatrixWorld();updateGridOverlay();
     for(const obj of objects.values()){
       if(obj.userData.flag)obj.userData.flag.rotation.z=Math.sin(t*1.8)*.08;
       if(obj.userData.orb)obj.userData.orb.position.y=1.85+Math.sin(t*2.2)*.07;
