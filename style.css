@@ -1032,3 +1032,29 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
   .village-world-nav button:first-child,.village-bottom-actions button:first-child{min-height:44px!important}
   .selected-panel{bottom:calc(var(--cb-tg-bottom) + 56px)!important;max-height:30vh!important}
 }
+
+
+/* CRASH BASH — missing village status indicators from the CoC-style reference */
+@media (orientation:landscape){
+  .village-status-stack{
+    position:absolute!important;
+    left:calc(var(--cb-tg-left) + 9px)!important;
+    top:calc(var(--cb-tg-top) + 82px)!important;
+    display:flex!important;flex-direction:column!important;gap:4px!important;
+    width:112px!important;pointer-events:none!important;z-index:4!important;
+  }
+  .village-status-chip{
+    display:flex;align-items:center;gap:6px;min-width:0;min-height:23px;
+    padding:3px 7px;border:1px solid rgba(218,202,145,.32);
+    border-radius:7px;background:linear-gradient(135deg,rgba(24,42,30,.9),rgba(17,30,23,.82));
+    box-shadow:0 2px 6px rgba(0,0,0,.24);color:#f4f1dc;
+  }
+  .village-status-chip span{font-size:12px;line-height:1}
+  .village-status-chip b{font-size:8px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .village-status-chip.shield{border-color:rgba(125,170,205,.34)}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .village-status-stack{top:calc(var(--cb-tg-top) + 75px)!important;gap:3px!important;width:100px!important}
+  .village-status-chip{min-height:20px;padding:2px 6px}
+  .village-status-chip b{font-size:7px}
+}
