@@ -194,6 +194,7 @@
       clearTimeout(moveLongPressTimer);
       moveLongPressTimer=setTimeout(()=>{
         if(pressToMove!==press)return;
+        pressToMove=null;
         setEditMode(true);
         renderVillage();
         const current=grid.querySelector('[data-building-id="'+String(b.id)+'"]');
