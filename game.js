@@ -145,6 +145,39 @@
   const originalTrain=train;
   $("trainButton").removeEventListener("click",originalTrain);
   $("trainButton").addEventListener("click",()=>{train();if(state.queue.length||state.trained)state.tasks.train=true;save();renderTasks();});
+  const TELEGRAM_AUTH_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-telegram-auth";
   if(window.Telegram&&window.Telegram.WebApp){try{Telegram.WebApp.ready();Telegram.WebApp.expand();Telegram.WebApp.setHeaderColor("#17251d");Telegram.WebApp.setBackgroundColor("#111a16");}catch(e){}}
-  state.lastTick=state.lastTick||Date.now();renderAll();setInterval(tick,1000);
+  async function authenticateTelegram(){
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if(!tg) return;
+    const initData = tg.initData;
+    if(!initData){toast("Открой CRASH BASH через Telegram");return;}
+    try {
+      const res = await fetch(TELEGRAM_AUTH_URL, {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({initData})
+      });
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok || !data.ok || !data.village){
+        const message = data.error || "Не удалось подключить аккаунт";
+        toast(message);
+        console.error("CRASH BASH auth:", res.status, message);
+        return;
+      }
+      state.gold = Number(data.village.gold ?? state.gold);
+      state.elixir = Number(data.village.elixir ?? state.elixir);
+      state.gems = Number(data.village.gems ?? state.gems);
+      state.trophies = Number(data.village.trophies ?? state.trophies);
+      state.shieldUntil = data.village.shield_until ? new Date(data.village.shield_until).getTime() : 0;
+      state.telegramPlayer = data.player;
+      save();
+      renderAll();
+      toast("Аккаунт подключён");
+    } catch(error) {
+      console.error("CRASH BASH auth network error:", error);
+      toast("Нет связи с сервером. Повтори запуск позже.");
+    }
+  }
+  state.lastTick=state.lastTick||Date.now();renderAll();setInterval(tick,1000);authenticateTelegram();
 })();
