@@ -484,9 +484,47 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     smoothPan.x+=(view.x-smoothPan.x)*.22;smoothPan.z+=(view.z-smoothPan.z)*.22;
     const nextZoom=smoothZoom+(view.zoom-smoothZoom)*.2;
     if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
-    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
+    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();updateBuildingHitTargets();
   }
   let lastLevelBadgeZoomState=null;
+  const hitCorners=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+  function updateBuildingHitTargets(){
+    if(!camera||!grid||!frame)return;
+    const editing=document.body.classList.contains("edit-mode")||document.body.classList.contains("shop-open");
+    const gridRect=grid.getBoundingClientRect(),frameRect=frame.getBoundingClientRect();
+    if(editing){
+      if(grid.dataset.projectedHitTargets==="1"){
+        grid.style.transform="";
+        grid.querySelectorAll(".building").forEach(btn=>{
+          btn.style.position="";btn.style.left="";btn.style.top="";btn.style.width="";btn.style.height="";
+          btn.style.gridColumn=(Number(btn.dataset.gridX)+1)+" / span "+(Number(btn.dataset.gridW)||1);
+          btn.style.gridRow=(Number(btn.dataset.gridY)+1)+" / span "+(Number(btn.dataset.gridH)||1);
+        });
+        delete grid.dataset.projectedHitTargets;
+      }
+      return;
+    }
+    grid.style.transform="none";
+    grid.dataset.projectedHitTargets="1";
+    for(const btn of grid.querySelectorAll(".building")){
+      const obj=objects.get(btn.dataset.buildingId);if(!obj)continue;
+      const halfW=(Number(btn.dataset.gridW)||1)*1.48/2,halfD=(Number(btn.dataset.gridH)||1)*1.48/2;
+      const cx=obj.position.x,cz=obj.position.z;
+      hitCorners[0].set(cx-halfW,.08,cz-halfD).project(camera);
+      hitCorners[1].set(cx+halfW,.08,cz-halfD).project(camera);
+      hitCorners[2].set(cx-halfW,.08,cz+halfD).project(camera);
+      hitCorners[3].set(cx+halfW,.08,cz+halfD).project(camera);
+      let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      for(const p of hitCorners){
+        const sx=frameRect.width*(p.x+1)/2+frameRect.left;
+        const sy=frameRect.height*(1-p.y)/2+frameRect.top;
+        minX=Math.min(minX,sx);maxX=Math.max(maxX,sx);minY=Math.min(minY,sy);maxY=Math.max(maxY,sy);
+      }
+      btn.style.position="absolute";btn.style.gridColumn="auto";btn.style.gridRow="auto";
+      btn.style.left=(minX-gridRect.left)+"px";btn.style.top=(minY-gridRect.top)+"px";
+      btn.style.width=Math.max(18,maxX-minX)+"px";btn.style.height=Math.max(18,maxY-minY)+"px";
+    }
+  }
   function updateAmbientAnimations(t,now){
     if(!reducedMotion){for(let i=0;i<windObjects.length;i++){const tree=windObjects[i];tree.rotation.z=Math.sin(t*.72+tree.userData.windPhase)*tree.userData.windStrength;}}
     const showLevels=view.zoom>=1.35;
