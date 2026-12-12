@@ -56,6 +56,9 @@
     $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
     const busyBuilders=state.buildings.filter(b=>b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)>Date.now()).length;
     $("builders").textContent=Math.max(0,1-busyBuilders)+"/1"; $("trophies").textContent=state.trophies;
+    const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+    setText("villagePlayerLevel",state.level);setText("villageTrophies",money(state.trophies));
+    setText("hudGold",money(state.gold));setText("hudElixir",money(state.elixir));setText("hudGems",money(state.gems));
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
   const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1],archertower:[2,2],mortar:[2,2],armycamp:[3,3]};
@@ -301,6 +304,7 @@
     else if(action==="shop"){showScreen("villageScreen");if(document.body.classList.contains("shop-open")){setEditMode(false);}else{setEditMode(true);document.body.classList.add("shop-open");toast("Выбери постройку и затем место на карте");}}
     else if(action==="edit"){showScreen("villageScreen");setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
+  document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(action==="mail")toast("Почта деревни: новых писем пока нет.");else if(action==="alerts")toast("Уведомления: новых событий пока нет.");else if(action==="settings")toast("Настройки игры скоро появятся здесь.");}));
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
