@@ -538,7 +538,7 @@
     state.queue.splice(index,1);state.elixir+=Math.floor(troop.cost*.5);
     save();renderAll();toast("Обучение отменено · возвращено "+Math.floor(troop.cost*.5)+" эликсира");
   });
-  document.querySelectorAll("[data-train-unit]").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
+  document.querySelectorAll("[data-train-unit]:not(#trainButton)").forEach(button=>button.addEventListener("click",()=>train(button.dataset.trainUnit)));
   function tick() {
     const now=Date.now();let changed=false;
     state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;const type=unit.type||"fighter";state.troopRoster[type]=(state.troopRoster[type]||0)+1;changed=true;return false;}return true;});
@@ -546,7 +546,7 @@
     const last=Number(state.lastTick||now), elapsed=Math.min(3600,(now-last)/1000);
     if(elapsed>0){state.buildings.forEach(b=>{if(b.type==="goldmine")state.gold+=elapsed*0.5*b.level;if(b.type==="elixir")state.elixir+=elapsed*0.5*b.level;});state.lastTick=now;changed=true;}
     if(changed){save();renderResources();renderQueue();renderSelected();}
-    else renderSelected();
+    else {renderQueue();renderSelected();}
   }
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
@@ -598,7 +598,6 @@
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeGameModal();});
   document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(["profile","settings","mail","alerts"].includes(action))openGameModal(action);}));
   
-  $("trainButton").addEventListener("click",()=>train("fighter"));
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
   let currentBattleId = null, currentBattleState = null, currentBattleUnits = 0, battleActionBusy = false;
