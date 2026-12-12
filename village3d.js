@@ -282,7 +282,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function setupMapGestures(){
     frame.style.touchAction="none";
-    const ignored=el=>!!el.closest(".village-quick-actions")||!!(document.body.classList.contains("edit-mode")&&el.closest(".building"));
+    const ignored=el=>!!el.closest(".village-quick-actions,.building");
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     let lastMoveTime=0,velocityX=0,velocityZ=0,inertiaFrame=0;
     const clampView=()=>{
