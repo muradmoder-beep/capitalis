@@ -438,7 +438,7 @@
     state[item.currency]-=item.cost;
     const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
     state.buildings.push(b);state.selected=b.id;
-    const remaining=state[item.currency]-item.cost;
+    const remaining=state[item.currency];
     const nextCount=count+1;
     pendingBuild=editMode&&remaining>=item.cost&&nextCount<(item.limit||100)?item:null;
     if(!editMode)save();
