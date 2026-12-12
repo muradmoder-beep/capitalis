@@ -652,3 +652,27 @@ body{padding:0}
     width:min(225px,27vw)!important;
   }
 }
+
+/* CRASH BASH: keep building details away from Army controls; hide while rearranging. */
+@media (orientation:landscape){
+  .selected-panel{
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(var(--cb-tg-bottom) + 10px)!important;
+    transform:translateX(-50%)!important;
+    width:min(210px,24vw)!important;
+    max-height:24vh!important;
+    z-index:18!important;
+  }
+  body.edit-mode .selected-panel{display:none!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .selected-panel{
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(var(--cb-tg-bottom) + 6px)!important;
+    transform:translateX(-50%)!important;
+    width:min(190px,22vw)!important;
+    max-height:22vh!important;
+  }
+}
