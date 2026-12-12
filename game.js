@@ -181,6 +181,24 @@
       state.gems = Number(data.village.gems ?? state.gems);
       state.trophies = Number(data.village.trophies ?? state.trophies);
       state.shieldUntil = data.village.shield_until ? new Date(data.village.shield_until).getTime() : 0;
+      if (Array.isArray(data.buildings) && data.buildings.length) {
+        state.buildings = data.buildings.map(row => {
+          const type = String(row.building_type || "");
+          const template = defaults.buildings.find(b => b.type === type) || catalog.find(b => b.type === type);
+          if (!template) return null;
+          return {
+            id: String(row.client_building_id),
+            type,
+            name: template.name,
+            icon: template.icon,
+            desc: template.desc,
+            level: Number(row.level) || 1,
+            x: Number(row.grid_x),
+            y: Number(row.grid_y)
+          };
+        }).filter(Boolean);
+        if (!state.buildings.length) state.buildings = defaults.buildings.map(b => ({...b}));
+      }
       if (data.army) {
         state.trained = Math.max(0, Number(data.army.trained) || 0);
         state.queue = Array.isArray(data.army.queue)
@@ -192,6 +210,7 @@
       telegramAuthReady = true;
       saveLocal();
       renderAll();
+      if (!Array.isArray(data.buildings) || data.buildings.length === 0) save();
       toast("Аккаунт подключён");
     } catch(error) {
       console.error("CRASH BASH auth network error:", error);
@@ -212,7 +231,14 @@
       army:{
         trained:Math.max(0,Math.floor(Number(state.trained)||0)),
         queue:Array.isArray(state.queue)?state.queue.map(unit=>({doneAt:Math.max(0,Math.floor(Number(unit.doneAt)||0))})): []
-      }
+      },
+      buildings:Array.isArray(state.buildings)?state.buildings.map(b=>({
+        id:String(b.id),
+        type:String(b.type),
+        level:Math.max(1,Math.floor(Number(b.level)||1)),
+        x:Math.floor(Number(b.x)||0),
+        y:Math.floor(Number(b.y)||0)
+      })): []
     };
     try {
       const res = await fetch(TELEGRAM_AUTH_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
