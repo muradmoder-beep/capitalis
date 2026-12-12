@@ -148,25 +148,57 @@
       const data=await battlePost({action:"get_history"});
       const league=data.league;
       if(leagueEl)leagueEl.textContent=league
-        ? "Лига: "+league.title+" · 🏆 "+data.trophies+" трофеев · награда сезона: "+league.reward_per_season
+        ? "🏆 Лига: "+league.title+" · "+data.trophies+" трофеев · сезонная награда: "+league.reward_per_season
         : "Лига пока не определена.";
+      const all=data.history||[];
+      const defenses=all.filter(item=>!item.is_attacker);
+      const defenseEl=$("defenseHistory");
+      if(defenseEl){
+        defenseEl.innerHTML="";
+        if(!defenses.length){defenseEl.className="queue-empty";defenseEl.textContent="Пока никто не нападал на твою деревню.";}
+        else{
+          defenseEl.className="";
+          defenses.forEach(item=>{
+            const row=document.createElement("div");row.className="queue-unit";
+            const title=document.createElement("span");title.textContent="⚔️ "+(item.attacker_name||"Соперник");
+            const result=item.result||{};
+            const detail=document.createElement("b");detail.textContent=Number(result.stars||0)+" ⭐ · "+Number(result.percent||0)+"% · "+new Date(item.created_at).toLocaleDateString("ru-RU");
+            row.append(title,detail);defenseEl.appendChild(row);
+          });
+        }
+      }
+      const shieldEl=$("defenseShieldInfo");
+      if(shieldEl){
+        const until=Number(state.shieldUntil||0);
+        shieldEl.textContent=until>Date.now()?"Щит активен до "+new Date(until).toLocaleString("ru-RU"):"Щит сейчас не активен.";
+      }
       if(!historyEl)return;
       historyEl.innerHTML="";
-      if(!data.history||!data.history.length){historyEl.className="queue-empty";historyEl.textContent="Пока нет завершённых боёв.";return;}
+      if(!all.length){historyEl.className="queue-empty";historyEl.textContent="Пока нет завершённых боёв.";return;}
       historyEl.className="";
-      data.history.forEach(item=>{
+      all.forEach(item=>{
         const row=document.createElement("div");row.className="queue-unit";
         const isAttack=!!item.is_attacker;
         const result=item.result||{};
         const title=document.createElement("span");
         title.textContent=(isAttack?"⚔️ Атака: ":"🛡 Оборона: ")+(isAttack?(item.defender_name||"соперник"):(item.attacker_name||"соперник"));
         const detail=document.createElement("b");
-        detail.textContent=(Number(result.stars||0)+" ⭐ · "+Number(result.percent||0)+"% · "+new Date(item.created_at).toLocaleDateString("ru-RU"));
+        detail.textContent=Number(result.stars||0)+" ⭐ · "+Number(result.percent||0)+"% · "+new Date(item.created_at).toLocaleDateString("ru-RU");
         row.append(title,detail);historyEl.appendChild(row);
       });
     }catch(e){if(historyEl)historyEl.textContent="Не удалось загрузить журнал боёв.";console.error("Battle history:",e);}
   }
+  function showBattleTab(name){
+    document.querySelectorAll(".battle-tab").forEach(btn=>btn.classList.toggle("active",btn.dataset.battleTab===name));
+    ["attack","defense","journal"].forEach(key=>{
+      const panel=$(key==="attack"?"attackPanel":key==="defense"?"defensePanel":"journalPanel");
+      if(panel)panel.classList.toggle("hidden",key!==name);
+    });
+    if(name!=="attack")loadBattleOverview();
+  }
+  document.querySelectorAll(".battle-tab").forEach(btn=>btn.addEventListener("click",()=>showBattleTab(btn.dataset.battleTab)));
   $("refreshBattleHistory")?.addEventListener("click",loadBattleOverview);
+  $("refreshDefense")?.addEventListener("click",loadBattleOverview);
   const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена"};
   const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱"};
   function renderBattleBoard(){
