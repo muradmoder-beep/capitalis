@@ -735,3 +735,15 @@ body.shop-open .village-top-actions button{
   position:relative;
   z-index:31!important;
 }
+
+/* BUILD MODE FIX: landscape normally hides grid plots; reveal them for placement. */
+@media (orientation:landscape){
+  body.shop-open .village-grid .plot{
+    visibility:visible!important;
+    pointer-events:auto!important;
+  }
+  body.shop-open .village-grid .plot.occupied{
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+}
