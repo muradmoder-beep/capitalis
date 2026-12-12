@@ -887,3 +887,22 @@ body.map-zoomed .village-grid .building>.lvl{opacity:.72!important}
 #villageScreen .village-frame #villageGrid>.building>.building-label{
   pointer-events:none!important;
 }
+
+/* Edit mode: one restrained placement grid; building taps remain clickable on iOS. */
+body.edit-mode #villageScreen .village-grid .plot{
+  visibility:hidden!important;
+  pointer-events:none!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.edit-mode #villageScreen .village-grid>.building{
+  z-index:20!important;
+  pointer-events:auto!important;
+  touch-action:pan-x pan-y!important;
+  -webkit-user-select:none!important;
+  user-select:none!important;
+}
+body.edit-mode #villageScreen .village-grid>.building>.building-art,
+body.edit-mode #villageScreen .village-grid>.building>.building-label{pointer-events:none!important}
+body.edit-mode #villageScreen .village-grid .placement-preview{pointer-events:none!important}
