@@ -631,3 +631,24 @@ body{padding:0}
   .village-resource-strip span{font-size:15px!important}
   .village-resource-strip b{font-size:10px!important}
 }
+
+
+/* CRASH BASH fix: center the building card so it never covers the left Army button. */
+@media (orientation:landscape){
+  .selected-panel{
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    bottom:calc(var(--cb-tg-bottom) + 13px)!important;
+    width:min(255px,29vw)!important;
+  }
+}
+@media (orientation:landscape) and (max-height:480px){
+  .selected-panel{
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    bottom:calc(var(--cb-tg-bottom) + 7px)!important;
+    width:min(225px,27vw)!important;
+  }
+}
