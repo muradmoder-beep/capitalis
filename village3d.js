@@ -140,56 +140,91 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function setupMapGestures(){
     frame.style.touchAction="none";
-    const ignored=el=>!!el.closest(".building,button,a,input,.village-quick-actions,.bottom-nav,.resources,.topbar");
+    const ignored=el=>!!el.closest("button,a,input,.village-quick-actions,.bottom-nav,.resources,.topbar");
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    let lastMoveTime=0,velocityX=0,velocityZ=0,inertiaFrame=0;
+    const clampView=()=>{
+      const halfW=(camera.right-camera.left)/(2*view.zoom);
+      const halfH=(camera.top-camera.bottom)/(2*view.zoom);
+      const limitX=Math.max(0,8.5-halfW*.48);
+      const limitZ=Math.max(0,6.8-halfH*.48);
+      view.x=Math.max(-limitX,Math.min(limitX,view.x));
+      view.z=Math.max(-limitZ,Math.min(limitZ,view.z));
+    };
+    const stopInertia=()=>{if(inertiaFrame)cancelAnimationFrame(inertiaFrame);inertiaFrame=0;velocityX=0;velocityZ=0;};
+    const runInertia=()=>{
+      if(Math.hypot(velocityX,velocityZ)<.008){inertiaFrame=0;return;}
+      view.x+=velocityX;view.z+=velocityZ;clampView();applyView();
+      velocityX*=.91;velocityZ*=.91;
+      inertiaFrame=requestAnimationFrame(runInertia);
+    };
+    const panBy=(dx,dy)=>{
+      const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
+      view.x-=dx*scale;view.z+=dy*scale*.72;clampView();applyView();
+    };
     frame.addEventListener("pointerdown",e=>{
       if(ignored(e.target))return;
       if(e.pointerType==="mouse"&&e.button!==0)return;
+      stopInertia();
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       try{frame.setPointerCapture(e.pointerId);}catch(_){}
       if(pointers.size===1){
         const now=Date.now();
-        if(now-lastTap<320&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<28){
-          zoomAt(view.zoom>1.05?1:1.65);suppressNextClick=true;lastTap=0;
+        if(now-lastTap<330&&Math.hypot(e.clientX-lastTapX,e.clientY-lastTapY)<30){
+          zoomAt(view.zoom>1.08?1:1.65);suppressNextClick=true;lastTap=0;
         }else lastTap=now;
         lastTapX=e.clientX;lastTapY=e.clientY;
         panStart={x:e.clientX,y:e.clientY,viewX:view.x,viewZ:view.z,moved:false};
+        lastMoveTime=now;
       }else if(pointers.size===2){
         const pts=[...pointers.values()];
-        pinchStart={distance:distance(pts[0],pts[1]),zoom:view.zoom};
+        pinchStart={distance:distance(pts[0],pts[1]),zoom:view.zoom,midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2};
         panStart=null;
       }
     },{passive:false});
     frame.addEventListener("pointermove",e=>{
       if(!pointers.has(e.pointerId))return;
+      const previous=pointers.get(e.pointerId);
       pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pointers.size>=2&&pinchStart){
-        const pts=[...pointers.values()];
-        const d=distance(pts[0],pts[1]);
+        const pts=[...pointers.values()],d=distance(pts[0],pts[1]);
+        const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
         if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
-        e.preventDefault();return;
+        const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
+        view.x-=(midX-pinchStart.midX)*scale;
+        view.z+=(midY-pinchStart.midY)*scale*.72;
+        clampView();applyView();suppressNextClick=true;e.preventDefault();return;
       }
       if(panStart&&pointers.size===1){
         const dx=e.clientX-panStart.x,dy=e.clientY-panStart.y;
-        if(Math.hypot(dx,dy)>5)panStart.moved=true;
+        if(Math.hypot(dx,dy)>7)panStart.moved=true;
         if(panStart.moved){
-          suppressNextClick=true;
-          const worldPerPixel=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
-          view.x=panStart.viewX-dx*worldPerPixel;
-          view.z=panStart.viewZ+dy*worldPerPixel*.72;
-          applyView();e.preventDefault();
+          panBy(e.clientX-previous.x,e.clientY-previous.y);
+          const now=Date.now(),dt=Math.max(8,now-lastMoveTime);
+          const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
+          velocityX=-(e.clientX-previous.x)*scale*16/dt;
+          velocityZ=(e.clientY-previous.y)*scale*.72*16/dt;
+          lastMoveTime=now;suppressNextClick=true;e.preventDefault();
         }
       }
     },{passive:false});
     const finish=e=>{
+      const wasPanning=!!panStart?.moved;
       pointers.delete(e.pointerId);
       if(pointers.size<2)pinchStart=null;
-      if(!pointers.size)panStart=null;
+      if(!pointers.size){
+        panStart=null;
+        if(wasPanning&&Math.hypot(velocityX,velocityZ)>.025)inertiaFrame=requestAnimationFrame(runInertia);
+      }
     };
     frame.addEventListener("pointerup",finish);
     frame.addEventListener("pointercancel",finish);
     frame.addEventListener("lostpointercapture",finish);
     frame.addEventListener("click",e=>{if(suppressNextClick){suppressNextClick=false;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}},true);
+    frame.addEventListener("wheel",e=>{
+      if(ignored(e.target))return;
+      e.preventDefault();zoomAt(view.zoom*(e.deltaY<0?1.12:.89));
+    },{passive:false});
   }
 
   function animate(){
