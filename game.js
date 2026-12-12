@@ -11,11 +11,15 @@
       {id:6,type:"goldstorage",name:"Хранилище золота",icon:"🪙",level:1,x:0,y:3,desc:"Хранит золото"},
       {id:7,type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",level:1,x:4,y:3,desc:"Хранит эликсир"}
     ],
-    selected:1, trained:0, queue:[], tasks:{build:false,train:false,battle:false}, shieldUntil:0
+    selected:1, trained:0, queue:[], tasks:{build:false,train:false,battle:false}, shieldUntil:0,
+    playerName:"Исследователь",settings:{haptics:true,confirmDelete:true,compactEffects:true},inbox:[]
   };
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
+  state.playerName=String(state.playerName||"Исследователь").slice(0,16);
+  state.settings=Object.assign({},defaults.settings,state.settings||{});
+  if(!Array.isArray(state.inbox))state.inbox=[];
   let pendingBuild=null, buildMode=false;
   let toastTimeout = null;
   const MAP_WIDTH=24, MAP_HEIGHT=20;
@@ -63,6 +67,7 @@
     $("builders").textContent=Math.max(0,1-busyBuilders)+"/1"; $("trophies").textContent=state.trophies;
     const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
     setText("villagePlayerLevel",state.level);setText("villageTrophies",money(state.trophies));
+    const playerName=document.querySelector(".village-player-card .player-meta>b");if(playerName)playerName.textContent=state.playerName;
     setText("hudGold",money(state.gold));setText("hudElixir",money(state.elixir));setText("hudGems",money(state.gems));
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
@@ -438,7 +443,7 @@
     if(!b)return;
     if(b.type==="townhall"){toast("Ратушу нельзя убрать");return;}
     const item=catalog.find(v=>v.type===b.type),refund=item?Math.floor(item.cost*.5):0,currency=item?.currency||"gold";
-    if(!window.confirm("Убрать здание «"+b.name+"»? Вернётся "+refund+" "+(currency==="gold"?"золота":"эликсира")+". Это действие нельзя отменить."))return;
+    if(state.settings.confirmDelete&&!window.confirm("Убрать здание «"+b.name+"»? Вернётся "+refund+" "+(currency==="gold"?"золота":"эликсира")+". Это действие нельзя отменить."))return;
     state.buildings=state.buildings.filter(v=>String(v.id)!==String(b.id));
     if(refund)state[currency]+=refund;
     hasBuildingSelection=false;pendingBuild=null;state.selected=state.buildings[0]?.id||null;
@@ -531,7 +536,39 @@
     }
     else if(action==="edit"){showScreen("villageScreen");if(buildMode){buildMode=false;pendingBuild=null;document.body.classList.remove("shop-open");}setEditMode(!editMode);if(editMode)toast("Перетаскивай здания пальцем или коснись свободной клетки");}
   }));
-  document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(action==="mail")toast("Почта деревни: новых писем пока нет.");else if(action==="alerts")toast("Уведомления: новых событий пока нет.");else if(action==="settings")toast("Настройки игры скоро появятся здесь.");}));
+  const gameModal=$("gameModal");
+  function closeGameModal(){if(gameModal){gameModal.classList.remove("visible");gameModal.setAttribute("aria-hidden","true");}}
+  function openGameModal(kind){
+    if(!gameModal)return;
+    const panel=$("gameModalContent");panel.innerHTML="";
+    const head=document.createElement("div");head.className="game-modal-head";
+    const title=document.createElement("h2");title.textContent=kind==="profile"?"ПРОФИЛЬ ИГРОКА":kind==="settings"?"НАСТРОЙКИ":kind==="mail"?"ПОЧТА":"УВЕДОМЛЕНИЯ";
+    const close=document.createElement("button");close.type="button";close.className="game-modal-close";close.textContent="✕";close.addEventListener("click",closeGameModal);
+    head.append(title,close);panel.appendChild(head);
+    if(kind==="profile"){
+      const stats=document.createElement("div");stats.className="profile-stats";
+      stats.innerHTML='<div><small>УРОВЕНЬ</small><b>'+money(state.level)+'</b></div><div><small>ТРОФЕИ</small><b>'+money(state.trophies)+'</b></div><div><small>ПОСТРОЙКИ</small><b>'+state.buildings.length+'</b></div><div><small>ВОЙСКА</small><b>'+money(state.trained)+'</b></div>';
+      const label=document.createElement("label");label.className="modal-label";label.textContent="ИМЯ ИГРОКА";
+      const input=document.createElement("input");input.className="modal-input";input.maxLength=16;input.minLength=3;input.value=state.playerName;input.placeholder="От 3 до 16 символов";
+      const hint=document.createElement("small");hint.className="modal-hint";hint.textContent="Имя отображается над твоей деревней. Изменение сохраняется на этом устройстве.";
+      const saveBtn=document.createElement("button");saveBtn.type="button";saveBtn.className="modal-primary";saveBtn.textContent="СОХРАНИТЬ ИМЯ";
+      saveBtn.addEventListener("click",()=>{const name=input.value.trim().replace(/\s+/g," ");if(name.length<3||name.length>16){toast("Имя должно содержать от 3 до 16 символов");return;}state.playerName=name;save();renderResources();closeGameModal();toast("Имя игрока изменено");});
+      panel.append(stats,label,input,hint,saveBtn);
+    }else if(kind==="settings"){
+      const rows=[["haptics","Виброотклик","Включить тактильный отклик при действиях"],["confirmDelete","Подтверждать удаление","Спрашивать перед удалением зданий"],["compactEffects","Упрощённые эффекты","Меньше визуальных эффектов для плавной игры"]];
+      rows.forEach(([key,name,desc])=>{const row=document.createElement("label");row.className="setting-row";const copy=document.createElement("span");copy.innerHTML="<b>"+name+"</b><small>"+desc+"</small>";const input=document.createElement("input");input.type="checkbox";input.checked=!!state.settings[key];input.addEventListener("change",()=>{state.settings[key]=input.checked;save();if(key==="haptics"&&input.checked&&window.Telegram?.WebApp?.HapticFeedback)window.Telegram.WebApp.HapticFeedback.impactOccurred("light");});row.append(copy,input);panel.appendChild(row);});
+      const note=document.createElement("p");note.className="modal-hint";note.textContent="Настройки сохраняются на устройстве. Звук появится вместе с аудиосистемой игры.";panel.appendChild(note);
+    }else{
+      const items=kind==="mail"?state.inbox:[{title:"Добро пожаловать в CRASH BASH",body:"Развивай деревню, тренируй войска и готовься к сражениям.",date:"Сегодня"}];
+      if(!items.length){const empty=document.createElement("p");empty.className="modal-empty";empty.textContent="Пока новых сообщений нет.";panel.appendChild(empty);}
+      items.slice().reverse().forEach(item=>{const card=document.createElement("article");card.className="inbox-item";const h=document.createElement("b");h.textContent=item.title||"Сообщение";const p=document.createElement("p");p.textContent=item.body||"";const date=document.createElement("small");date.textContent=item.date||"Сегодня";card.append(h,p,date);panel.appendChild(card);});
+    }
+    gameModal.classList.add("visible");gameModal.setAttribute("aria-hidden","false");
+  }
+  gameModal?.addEventListener("click",e=>{if(e.target===gameModal)closeGameModal();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeGameModal();});
+  document.querySelectorAll("[data-hud]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.hud;if(["profile","settings","mail","alerts"].includes(action))openGameModal(action);}));
+  
   $("trainButton").addEventListener("click",train);
   const BATTLE_URL = "https://pbdppuxjfyatpyneyacz.supabase.co/functions/v1/crashbash-battle";
   let battleSearchBusy = false;
