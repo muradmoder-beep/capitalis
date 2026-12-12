@@ -216,10 +216,11 @@
     renderSelected();renderBuildList();updateEditorToolbar();
   }
   function startBuildingDrag(b,btn,grid,e){
-    const rect=grid.getBoundingClientRect(),buildingRect=btn.getBoundingClientRect();
     const [anchorW,anchorH]=footprint(b);
-    const offsetX=Math.max(0,Math.min(anchorW-1,Math.floor((e.clientX-buildingRect.left)/Math.max(1,buildingRect.width)*anchorW)));
-    const offsetY=Math.max(0,Math.min(anchorH-1,Math.floor((e.clientY-buildingRect.top)/Math.max(1,buildingRect.height)*anchorH)));
+    const startCell=window.CRASHBASH_VILLAGE?.screenToCell(e.clientX,e.clientY)||{x:Number(b.x),y:Number(b.y)};
+    const offsetX=Math.max(0,Math.min(anchorW-1,startCell.x-Number(b.x)));
+    const offsetY=Math.max(0,Math.min(anchorH-1,startCell.y-Number(b.y)));
+    try{btn.setPointerCapture(e.pointerId);}catch(_){}
     const members=editMode&&selectedBuildingIds.has(String(b.id))&&selectedBuildingIds.size>1
       ?state.buildings.filter(item=>selectedBuildingIds.has(String(item.id))):[b];
     const movingIds=new Set(members.map(item=>String(item.id)));
@@ -236,10 +237,11 @@
   }
   function updateBuildingDrag(e){
     const drag=draggedBuilding;if(!drag||drag.pointerId!==e.pointerId)return;
-    const rect=drag.grid.getBoundingClientRect(),cellW=rect.width/MAP_WIDTH,cellH=rect.height/MAP_HEIGHT;
+    const cell=window.CRASHBASH_VILLAGE?.screenToCell(e.clientX,e.clientY);
+    if(!cell)return;
     const [w,h]=footprint(drag.building);
-    const rawX=Math.floor((e.clientX-rect.left)/cellW)-drag.offsetX;
-    const rawY=Math.floor((e.clientY-rect.top)/cellH)-drag.offsetY;
+    const rawX=cell.x-drag.offsetX;
+    const rawY=cell.y-drag.offsetY;
     if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>4)drag.moved=true;
     drag.x=rawX;drag.y=rawY;
     let valid=true;
@@ -265,9 +267,12 @@
     drag.previews.forEach(item=>{
       const [mw,mh]=footprint(item.building);
       const x=rawX+item.dx,y=rawY+item.dy,showX=Math.max(0,Math.min(MAP_WIDTH-mw,x)),showY=Math.max(0,Math.min(MAP_HEIGHT-mh,y));
-      if(item.btn){item.btn.style.gridColumn=(showX+1)+" / span "+mw;item.btn.style.gridRow=(showY+1)+" / span "+mh;item.btn.dataset.gridX=String(showX);item.btn.dataset.gridY=String(showY);item.btn.classList.toggle("dragging-valid",valid);item.btn.classList.toggle("dragging-invalid",!valid);}
-      item.preview.style.gridColumn=(showX+1)+" / span "+mw;item.preview.style.gridRow=(showY+1)+" / span "+mh;
-      item.preview.classList.toggle("valid",valid);item.preview.classList.toggle("invalid",!valid);
+      if(item.btn){
+        item.btn.dataset.gridX=String(showX);item.btn.dataset.gridY=String(showY);
+        item.btn.classList.toggle("dragging-valid",valid);item.btn.classList.toggle("dragging-invalid",!valid);
+        window.CRASHBASH_VILLAGE?.previewBuildingPosition(item.building.id,showX,showY);
+      }
+      item.preview.style.display="none";
     });
     e.preventDefault();
   }
@@ -385,10 +390,23 @@
   // Tapping the open ground closes the building card; taps on buildings and HUD controls are preserved.
   const villageFrame=$("villageGrid")?.closest(".village-frame");
   villageFrame?.addEventListener("click",event=>{
-    if(editMode||!hasBuildingSelection)return;
-    if(event.target.closest(".building,.village-hud,.selected-panel"))return;
-    hasBuildingSelection=false;
-    renderVillage();
+    if(event.target.closest(".building,.village-hud,.selected-panel,.village-quick-actions,#editorToolbar,.build-list"))return;
+    const cell=window.CRASHBASH_VILLAGE?.screenToCell(event.clientX,event.clientY);
+    if(pendingBuild&&buildMode&&!editMode){
+      if(cell)placeBuilding(pendingBuild,cell.x,cell.y);
+      return;
+    }
+    if(editMode){
+      const moving=state.buildings.find(item=>String(item.id)===String(state.selected));
+      if(moving&&cell){
+        const [w,h]=footprint(moving);
+        if(fitsBuilding(cell.x,cell.y,w,h,moving.id)){
+          pushEditorUndo();moving.x=cell.x;moving.y=cell.y;save();renderAll();toast(moving.name+" перемещено");
+        }else toast("Это место занято");
+      }
+      return;
+    }
+    if(hasBuildingSelection){hasBuildingSelection=false;renderVillage();}
   });
   function renderSelected() {
     const panel=$("selectedPanel");
