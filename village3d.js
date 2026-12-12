@@ -342,6 +342,8 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     for(const [id,obj] of objects){if(!alive.has(id)){world.remove(obj);disposeBuildingObject(obj);objects.delete(id);shadowSceneChanged=true;}}
     if(shadowSceneChanged&&renderer?.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
     animatedObjects=Array.from(objects.values()).filter(obj=>obj.userData.spawnAt||obj.userData.flag||obj.userData.orb||(obj.userData.selectionRing&&obj.userData.selected));
+    // Keep DOM hit areas aligned whenever the building layer is rebuilt.
+    updateGridOverlay();updateBuildingHitTargets();
   }
   // Reuse projection vectors: avoid allocating arrays and Vector3 objects while the camera moves.
   const overlayCorners=[
@@ -376,7 +378,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       camera.left=-frustumW/2;camera.right=frustumW/2;camera.top=frustumH/2;camera.bottom=-frustumH/2;
       lastAspect=aspect;
     }
-    camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();
+    camera.zoom=smoothZoom;camera.updateProjectionMatrix();updateGridOverlay();updateBuildingHitTargets();
   }
 
   function applyView(){
@@ -484,7 +486,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     smoothPan.x+=(view.x-smoothPan.x)*.22;smoothPan.z+=(view.z-smoothPan.z)*.22;
     const nextZoom=smoothZoom+(view.zoom-smoothZoom)*.2;
     if(Math.abs(nextZoom-smoothZoom)>.0005){smoothZoom=nextZoom;camera.zoom=smoothZoom;camera.updateProjectionMatrix();}
-    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();updateBuildingHitTargets();
+    camera.position.set(smoothPan.x,24,smoothPan.z+13);camera.lookAt(smoothPan.x,0,smoothPan.z);camera.updateMatrixWorld();
   }
   let lastLevelBadgeZoomState=null;
   const hitCorners=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
@@ -548,7 +550,11 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     if(now-lastFrameAt<frameInterval)return;
     lastFrameAt=now;const t=clock.getElapsedTime();
     updateCamera();
-    if(Math.abs(smoothPan.x-lastOverlayX)>.012||Math.abs(smoothPan.z-lastOverlayZ)>.012||Math.abs(smoothZoom-lastOverlayZoom)>.002){updateGridOverlay();lastOverlayX=smoothPan.x;lastOverlayZ=smoothPan.z;lastOverlayZoom=smoothZoom;}
+    if(Math.abs(smoothPan.x-lastOverlayX)>.012||Math.abs(smoothPan.z-lastOverlayZ)>.012||Math.abs(smoothZoom-lastOverlayZoom)>.002){
+      // Update the overlay bounds first, then calculate hit areas against its new rectangle.
+      updateGridOverlay();updateBuildingHitTargets();
+      lastOverlayX=smoothPan.x;lastOverlayZ=smoothPan.z;lastOverlayZoom=smoothZoom;
+    }
     updateAmbientAnimations(t,now);
     renderer.render(scene,camera);
   }
