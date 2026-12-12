@@ -920,3 +920,138 @@ body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointe
 }
 
 @media (orientation:landscape){#villageScreen>.selected-panel.is-visible{display:flex!important}}
+
+
+/* CRASH BASH — cartoon full-screen panels for tasks, battle and army. */
+@media (orientation:landscape){
+  #app>main>.screen:not(#villageScreen).active{
+    position:absolute!important;inset:0!important;z-index:150!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:clamp(7px,1.35vh,12px)!important;
+    width:100%!important;height:100dvh!important;min-height:0!important;
+    margin:0!important;padding:calc(var(--cb-hud-top,8px) + 3px) calc(var(--cb-hud-right,8px) + 12px) calc(var(--cb-hud-bottom,8px) + 8px) calc(var(--cb-hud-left,8px) + 12px)!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+    background:
+      radial-gradient(ellipse at 12% 8%,rgba(116,177,91,.25),transparent 38%),
+      radial-gradient(ellipse at 88% 92%,rgba(218,164,76,.18),transparent 34%),
+      linear-gradient(145deg,rgba(13,27,19,.94),rgba(22,39,28,.91) 52%,rgba(12,24,18,.96))!important;
+    -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+    scrollbar-width:thin;scrollbar-color:#9bb87955 transparent;
+    animation:cbPanelArrive .28s cubic-bezier(.2,.8,.2,1) both;
+  }
+  #app>main>.screen:not(#villageScreen).active:before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.34;z-index:0;
+    background-image:radial-gradient(circle at 1px 1px,#e6d39a22 1px,transparent 1.5px);
+    background-size:22px 22px;
+  }
+  #app>main>.screen:not(#villageScreen).active>*{position:relative;z-index:1;flex-shrink:0}
+  #app>main>.screen:not(#villageScreen).active>.page-heading{
+    width:min(760px,100%)!important;align-self:center!important;
+    margin:0!important;padding:clamp(7px,1.2vh,12px) clamp(10px,1.8vw,18px)!important;
+    border:1px solid rgba(226,205,139,.42)!important;border-radius:15px!important;
+    background:linear-gradient(115deg,rgba(57,83,54,.82),rgba(27,48,35,.76))!important;
+    box-shadow:inset 0 1px #ffffff18,0 5px 16px #0004!important;
+  }
+  #app>main>.screen:not(#villageScreen).active .page-heading h1{
+    margin:1px 0!important;font-size:clamp(19px,3.2vh,27px)!important;
+    line-height:1.05!important;color:#fff0c1!important;text-shadow:0 2px 0 #46331d,0 3px 8px #0008!important;
+  }
+  #app>main>.screen:not(#villageScreen).active .page-heading p{
+    margin:3px 0 0!important;font-size:clamp(9px,1.55vh,12px)!important;line-height:1.3!important;color:#d0dfc7!important;
+  }
+  #app>main>.screen:not(#villageScreen).active .eyebrow{font-size:8px!important;letter-spacing:1.7px!important;color:#c5df9c!important}
+  #app>main>.screen:not(#villageScreen).active .task-back-button{
+    min-height:30px!important;margin:0 0 5px!important;padding:5px 11px!important;
+    border:1px solid #e8d18c!important;border-radius:9px!important;
+    background:linear-gradient(180deg,#688b50,#385b38)!important;
+    box-shadow:0 3px 0 #203a25,0 5px 9px #0005!important;
+    font-size:9px!important;letter-spacing:.5px!important;
+  }
+  #tasksScreen.active>.task-card{
+    width:min(760px,100%)!important;align-self:center!important;
+    min-height:clamp(52px,10.5vh,76px)!important;margin:0!important;padding:8px clamp(10px,2vw,17px)!important;
+    gap:12px!important;border:1px solid rgba(223,207,151,.48)!important;border-radius:14px!important;
+    background:linear-gradient(110deg,rgba(68,99,57,.83),rgba(28,49,36,.78))!important;
+    box-shadow:inset 0 1px #ffffff1c,0 4px 12px #0004!important;
+    -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
+    animation:cbCardFloat 4.8s ease-in-out infinite;
+  }
+  #tasksScreen.active>.task-card:nth-of-type(3){animation-delay:.25s}
+  #tasksScreen.active>.task-card:nth-of-type(4){animation-delay:.5s}
+  #tasksScreen.active>.task-card>span{width:clamp(34px,6vh,46px)!important;height:clamp(34px,6vh,46px)!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;border-radius:12px!important;background:linear-gradient(145deg,#f6d77e,#bd813b)!important;border:1px solid #ffe7a4!important;box-shadow:0 3px 0 #76502c!important;font-size:clamp(20px,3.5vh,28px)!important}
+  #tasksScreen.active>.task-card b{font-size:clamp(11px,1.8vh,14px)!important;color:#fff4d8!important}
+  #tasksScreen.active>.task-card small{font-size:clamp(9px,1.45vh,11px)!important;color:#c7d7bd!important}
+  #tasksScreen.active>.task-card em{min-width:42px!important;padding:6px 8px!important;border:1px solid #b5d68b!important;border-radius:9px!important;background:#152b1dcc!important;color:#e5f7ad!important;text-align:center!important;font-size:10px!important}
+  #armyScreen.active>.troop-options,#armyScreen.active>.army-roster,#armyScreen.active>.queue-card,#armyScreen.active>.army-total{
+    width:min(760px,100%)!important;align-self:center!important;
+  }
+  #armyScreen.active>.troop-options{gap:clamp(6px,1.2vw,12px)!important;margin:0!important}
+  #armyScreen.active .troop-option{
+    min-height:clamp(92px,19vh,138px)!important;padding:clamp(8px,1.7vh,15px) 8px!important;gap:5px!important;
+    border:1px solid rgba(239,215,151,.62)!important;border-radius:15px!important;
+    background:linear-gradient(145deg,rgba(91,119,67,.88),rgba(31,57,39,.9))!important;
+    box-shadow:inset 0 1px #ffffff28,0 5px 0 #172b1d,0 8px 14px #0005!important;
+  }
+  #armyScreen.active .troop-option>span{font-size:clamp(29px,6vh,46px)!important;filter:drop-shadow(0 3px 2px #0005)!important}
+  #armyScreen.active .troop-option>b{font-size:clamp(11px,1.9vh,15px)!important;color:#fff0c4!important}
+  #armyScreen.active .troop-option>small{font-size:clamp(8px,1.4vh,10px)!important;color:#d9e7c9!important}
+  #armyScreen.active>.army-roster{
+    padding:8px 12px!important;border:1px solid #d5c17a77!important;border-radius:11px!important;
+    background:rgba(20,39,28,.78)!important;color:#f7e5ad!important;text-align:center!important;font-size:clamp(10px,1.6vh,12px)!important;
+  }
+  #armyScreen.active>.queue-card{
+    margin:0!important;padding:10px 13px!important;border:1px solid #c9d99b66!important;border-radius:14px!important;
+    background:rgba(31,53,38,.78)!important;box-shadow:inset 0 1px #ffffff18,0 5px 14px #0004!important;
+  }
+  #armyScreen.active .section-title h2{margin:0!important;font-size:clamp(12px,2vh,16px)!important;color:#ffedbd!important}
+  #armyScreen.active .section-title span{font-size:9px!important;color:#d0dfbf!important}
+  #armyScreen.active .queue-empty{padding:7px 3px!important;font-size:10px!important}
+  #armyScreen.active>.army-total{padding:5px 10px!important;color:#d1dfc7!important;font-size:10px!important}
+  #battleScreen.active>.battle-tabs,#battleScreen.active>.league-info,#battleScreen.active>.battle-panel{
+    width:min(760px,100%)!important;align-self:center!important;
+  }
+  #battleScreen.active>.battle-tabs{gap:7px!important;margin:0!important}
+  #battleScreen.active .battle-tab{
+    min-height:clamp(35px,7vh,48px)!important;padding:6px 8px!important;
+    border:1px solid #c9d99b66!important;border-radius:11px!important;
+    background:rgba(37,61,43,.86)!important;color:#d7e4c9!important;
+    box-shadow:inset 0 1px #ffffff14,0 3px 0 #17291c!important;
+    font-size:clamp(9px,1.55vh,11px)!important;
+  }
+  #battleScreen.active .battle-tab.active{background:linear-gradient(180deg,#e4c66d,#a97837)!important;border-color:#ffe8a4!important;color:#392817!important;box-shadow:0 3px 0 #684321,0 5px 10px #0005!important}
+  #battleScreen.active>.league-info{
+    margin:0!important;padding:8px 11px!important;border:1px solid #dfc77b77!important;border-radius:10px!important;
+    background:rgba(74,67,39,.72)!important;color:#ffe6a1!important;font-size:10px!important;
+  }
+  #battleScreen.active .battle-card,#battleScreen.active .prep-card,#battleScreen.active .queue-card{
+    margin:0 0 8px!important;padding:clamp(10px,2vh,16px)!important;
+    border:1px solid rgba(232,207,139,.56)!important;border-radius:15px!important;
+    background:linear-gradient(145deg,rgba(65,91,55,.86),rgba(25,46,34,.88))!important;
+    box-shadow:inset 0 1px #ffffff20,0 6px 16px #0005!important;
+    -webkit-backdrop-filter:blur(9px)!important;backdrop-filter:blur(9px)!important;
+  }
+  #battleScreen.active .battle-art{padding:4px 0 7px!important;font-size:clamp(27px,5.5vh,42px)!important;filter:drop-shadow(0 3px 3px #0005)!important}
+  #battleScreen.active .battle-card>b{font-size:clamp(13px,2.1vh,17px)!important;color:#fff0c2!important}
+  #battleScreen.active .battle-card p,#battleScreen.active .prep-card p{margin:5px 0!important;font-size:clamp(9px,1.5vh,11px)!important;line-height:1.35!important;color:#d0dfc8!important}
+  #battleScreen.active .battle-stats{margin:8px 0!important;padding:8px!important;font-size:10px!important}
+  #battleScreen.active .primary-button{min-height:38px!important;padding:8px 12px!important;border:1px solid #d8f1a4!important;border-radius:10px!important;background:linear-gradient(180deg,#a5e875,#58a54b)!important;color:#19321a!important;box-shadow:0 4px 0 #2c602c,0 5px 10px #0004!important;font-size:10px!important}
+  #battleScreen.active .note{margin-top:7px!important;font-size:8px!important}
+  #battleScreen.active .battle-panel.hidden{display:none!important}
+  #battleScreen.active .battle-panel:not(.hidden){display:flex!important;flex-direction:column!important;gap:8px!important}
+  #battleScreen.active .battle-panel:not(.hidden)>*{flex-shrink:0!important}
+}
+@keyframes cbPanelArrive{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cbCardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (orientation:landscape) and (max-height:430px){
+  #app>main>.screen:not(#villageScreen).active{gap:6px!important;padding-top:calc(var(--cb-hud-top,6px) + 1px)!important;padding-bottom:calc(var(--cb-hud-bottom,6px) + 3px)!important}
+  #app>main>.screen:not(#villageScreen).active>.page-heading{padding:5px 9px!important}
+  #app>main>.screen:not(#villageScreen).active .page-heading p{font-size:9px!important}
+  #app>main>.screen:not(#villageScreen).active .task-back-button{min-height:26px!important;margin-bottom:3px!important}
+  #armyScreen.active .troop-option{min-height:78px!important;padding:5px 4px!important}
+  #armyScreen.active .troop-option>span{font-size:26px!important}
+  #battleScreen.active .battle-card,#battleScreen.active .prep-card{padding:8px!important}
+}
+@media (prefers-reduced-motion:reduce){
+  #app>main>.screen:not(#villageScreen).active{animation:none!important}
+  #tasksScreen.active>.task-card{animation:none!important}
+}
