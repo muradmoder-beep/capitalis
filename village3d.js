@@ -285,6 +285,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   }
   function zoomAt(next){
     view.zoom=Math.max(.82,Math.min(2.6,next));
+    document.body.classList.toggle("map-zoomed",view.zoom>=1.35);
     applyView();
   }
   function setupMapGestures(){
@@ -339,6 +340,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
         const pts=[...pointers.values()],d=distance(pts[0],pts[1]);
         const midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
         if(pinchStart.distance>0)zoomAt(pinchStart.zoom*d/pinchStart.distance);
+        document.body.classList.toggle("map-zoomed",view.zoom>=1.35);
         const scale=(camera.right-camera.left)/(frame.clientWidth||1)/view.zoom;
         view.x-=(midX-pinchStart.midX)*scale;
         view.z-=(midY-pinchStart.midY)*scale*1.1;
