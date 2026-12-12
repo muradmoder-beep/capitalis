@@ -198,6 +198,9 @@
           };
         }).filter(Boolean);
         if (!state.buildings.length) state.buildings = defaults.buildings.map(b => ({...b}));
+        state.selected = state.buildings.some(b => String(b.id) === String(state.selected))
+          ? String(state.selected)
+          : state.buildings[0].id;
       }
       if (data.army) {
         state.trained = Math.max(0, Number(data.army.trained) || 0);
