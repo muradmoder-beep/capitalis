@@ -194,6 +194,24 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       g.add(box(W*.78,1.15,D*.78,materials.wood,0,.95,0));
       roof(g,W*.98,D*.98,.82,materials.redRoof,1.05);
     }
+    // Upgrade tiers add small, world-space craftsmanship details without changing footprints.
+    if(type!=="wall"&&level>=2){
+      const tierMat=level>=5?materials.gold:materials.goldRoof;
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        const stud=new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),tierMat);
+        stud.position.set(sx*W*.39,.43,sz*D*.39);stud.castShadow=true;g.add(stud);
+      }
+    }
+    if(type!=="wall"&&level>=4){
+      for(const sx of [-1,1]){
+        const trim=box(.075,.62,.075,materials.gold,sx*W*.43,.78,D*.42);
+        g.add(trim);
+      }
+    }
+    if(type!=="wall"&&level>=6){
+      const crest=new THREE.Mesh(new THREE.OctahedronGeometry(.2,0),materials.purpleLight);
+      crest.position.set(0,2.65,D*.48);crest.castShadow=true;g.add(crest);
+    }
     g.scale.setScalar(w<=1?.92:(w<=2?.88:.90));
     const selectionRing=new THREE.Mesh(new THREE.TorusGeometry(Math.max(W,D)*.52,.035,6,40),new THREE.MeshBasicMaterial({color:0xffdf72,transparent:true,opacity:.82,depthWrite:false}));
     selectionRing.rotation.x=Math.PI/2;selectionRing.position.y=.32;selectionRing.visible=false;g.add(selectionRing);g.userData.selectionRing=selectionRing;
