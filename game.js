@@ -22,13 +22,16 @@
   let editMode=false, draggedBuilding=null, suppressBuildingClick=false;
 
   const catalog = [
-    {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото"},
-    {type:"elixir",name:"Сборщик эликсира",icon:"🧪",cost:150,currency:"gold",desc:"Добывает эликсир"},
-    {type:"barracks",name:"Казарма",icon:"🛖",cost:200,currency:"gold",desc:"Обучает войска"},
-    {type:"cannon",name:"Пушка",icon:"💣",cost:250,currency:"gold",desc:"Защищает деревню"},
-    {type:"goldstorage",name:"Хранилище золота",icon:"🪙",cost:200,currency:"elixir",desc:"Хранит золото"},
-    {type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",cost:200,currency:"gold",desc:"Хранит эликсир"},
-    {type:"wall",name:"Стена",icon:"🧱",cost:50,currency:"gold",desc:"Укрепляет оборону"}
+    {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото",th:1,limit:3},
+    {type:"elixir",name:"Сборщик эликсира",icon:"🧪",cost:150,currency:"gold",desc:"Добывает эликсир",th:1,limit:3},
+    {type:"barracks",name:"Казарма",icon:"🛖",cost:200,currency:"gold",desc:"Обучает войска",th:1,limit:1},
+    {type:"cannon",name:"Пушка",icon:"💣",cost:250,currency:"gold",desc:"Защищает деревню",th:1,limit:2},
+    {type:"goldstorage",name:"Хранилище золота",icon:"🪙",cost:200,currency:"elixir",desc:"Хранит золото",th:1,limit:1},
+    {type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",cost:200,currency:"gold",desc:"Хранит эликсир",th:1,limit:1},
+    {type:"wall",name:"Стена",icon:"🧱",cost:50,currency:"gold",desc:"Укрепляет оборону",th:1,limit:100},
+    {type:"archertower",name:"Башня лучниц",icon:"🏹",cost:450,currency:"gold",desc:"Дальняя оборона",th:2,limit:2},
+    {type:"armycamp",name:"Армейский лагерь",icon:"⛺",cost:500,currency:"elixir",desc:"Увеличивает вместимость армии",th:2,limit:2},
+    {type:"mortar",name:"Мортира",icon:"🎯",cost:800,currency:"gold",desc:"Мощная оборона по площади",th:3,limit:1}
   ];
   let cloudSaveTimer = null, telegramInitData = "", telegramAuthReady = false;
   const saveLocal = () => { try { localStorage.setItem("crashbash-save", JSON.stringify(state)); } catch {} };
@@ -54,7 +57,7 @@
     $("builders").textContent=state.builders+"/1"; $("trophies").textContent=state.trophies;
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
-  const FOOTPRINTS = {townhall:[3,3],goldmine:[2,2],elixir:[2,2],barracks:[2,2],cannon:[2,2],goldstorage:[2,2],elixirstorage:[2,2],wall:[1,1]};
+  const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
   const footprint = (b) => FOOTPRINTS[b.type] || [2,2];
   function fitsBuilding(x,y,w,h,ignoreId=null){
     if(x<0||y<0||x+w>MAP_WIDTH||y+h>MAP_HEIGHT)return false;
@@ -65,19 +68,23 @@
     });
   }
   function normalizeBuildingLayout(){
+    let changed=false;
     state.buildings.forEach((b,index)=>{
-      const [w,h]=footprint(b),x=Number(b.x)||0,y=Number(b.y)||0;
+      const [w,h]=footprint(b),x=Math.max(0,Number(b.x)||0),y=Math.max(0,Number(b.y)||0);
       const prior=state.buildings.slice(0,index);
       const overlaps=prior.some(o=>{const [ow,oh]=footprint(o),ox=Number(o.x)||0,oy=Number(o.y)||0;return x<ox+ow&&x+w>ox&&y<oy+oh&&y+h>oy;});
       if(!overlaps&&fitsBuilding(x,y,w,h,b.id))return;
       outer: for(let yy=0;yy<=MAP_HEIGHT-h;yy++)for(let xx=0;xx<=MAP_WIDTH-w;xx++){
-        if(fitsBuilding(xx,yy,w,h,b.id)){b.x=xx;b.y=yy;break outer;}
+        if(fitsBuilding(xx,yy,w,h,b.id)){if(b.x!==xx||b.y!==yy)changed=true;b.x=xx;b.y=yy;break outer;}
       }
     });
+    if(changed)save();
+    return changed;
   }
   function buildingArtwork(type){
     const colors={
       townhall:["#d9b36f","#b77b45","#8e4d32","#b84635"],
+      archertower:["#c5b18a","#96794d","#624a32","#9b6b43"],mortar:["#aab4b6","#69777b","#3f4a50","#58666b"],armycamp:["#d8b27b","#a77a4e","#704a30","#a85d36"],
       goldmine:["#c5a06a","#98704b","#68482f","#9a713d"],
       elixir:["#d0a4e8","#8e60b8","#604080","#8753bd"],
       barracks:["#d8b27b","#a77a4e","#704a30","#a85d36"],
@@ -203,22 +210,30 @@
     const el=$("buildList");el.innerHTML="";
     catalog.forEach(item=>{
       const count=state.buildings.filter(b=>b.type===item.type).length;
-      const btn=document.createElement("button");btn.className="build-card"+(pendingBuild?.type===item.type?" selected-build":"");
+      const hallLevel=state.buildings.find(b=>b.type==="townhall")?.level||1;
+      const locked=hallLevel<(item.th||1),capped=count>=(item.limit||100);
+      const btn=document.createElement("button");btn.className="build-card"+(pendingBuild?.type===item.type?" selected-build":"");btn.disabled=locked||capped;
       btn.innerHTML='<span class="build-icon"></span><span class="build-meta"><b></b><small></small></span>';
       btn.querySelector(".build-icon").textContent=item.icon;btn.querySelector("b").textContent=item.name;
-      btn.querySelector("small").textContent=(count?"Есть: "+count+" · ":"")+"Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
-      btn.addEventListener("click",()=>{if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
+      btn.querySelector("small").textContent=locked?"Откроется на Ратуше "+item.th+" уровня":capped?"Лимит построек достигнут":(count?"Есть: "+count+" · ":"")+"Размер: "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" · Цена: "+item.cost+(item.currency==="gold"?" 🪙":" 🧪");
+      btn.addEventListener("click",()=>{if(locked||capped)return;if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}pendingBuild=item;renderBuildList();toast("Выбери свободное место "+(FOOTPRINTS[item.type]||[2,2]).join("×")+" клетки");});el.appendChild(btn);
     });
   }
   function placeBuilding(item,x,y) {
     if(state[item.currency]<item.cost){toast("Недостаточно ресурсов");return;}
+    if(state.buildings.length>=100){toast("Достигнут лимит построек");return;}
+    const hallLevel=state.buildings.find(b=>b.type==="townhall")?.level||1;
+    const count=state.buildings.filter(b=>b.type===item.type).length;
+    if(hallLevel<(item.th||1)||count>=(item.limit||100)){toast("Эта постройка пока недоступна");return;}
     const [w,h]=footprint(item);if(!fitsBuilding(x,y,w,h)){toast("Здание не помещается: нужно "+w+"×"+h+" свободных клеток");return;}
     state[item.currency]-=item.cost;
     const b={id:Date.now(),type:item.type,name:item.name,icon:item.icon,level:1,x,y,desc:item.desc};
     state.buildings.push(b);state.selected=b.id;pendingBuild=null;save();renderAll();toast(item.name+" построена!");
   }
   function renderQueue() {
-    $("campCount").textContent=state.trained+" / 20";$("armyCount").textContent=state.trained+" войск";
+    const campCapacity=state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0);
+    const capacity=campCapacity||20;
+    $("campCount").textContent=state.trained+" / "+capacity;$("armyCount").textContent=state.trained+" войск";
     const q=$("trainingQueue");q.innerHTML="";
     if(!state.queue.length){q.className="queue-empty";q.textContent=state.trained?"Все бойцы готовы к бою.":"Пока никого нет в очереди.";return;}
     q.className="";
@@ -226,7 +241,8 @@
   }
   function train() {
     if(!state.buildings.some(b=>b.type==="barracks")){toast("Сначала построй казарму");return;}
-    if(state.trained+state.queue.length>=20){toast("Лагерь заполнен");return;}
+    const campCapacity=state.buildings.filter(b=>b.type==="armycamp").reduce((sum,b)=>sum+20*Math.max(1,b.level),0)||20;
+    if(state.trained+state.queue.length>=campCapacity){toast("Армейский лагерь заполнен");return;}
     if(state.elixir<50){toast("Недостаточно эликсира");return;}
     state.elixir-=50;state.queue.push({doneAt:Date.now()+10000});save();renderAll();toast("Боец добавлен в очередь");
   }
@@ -319,24 +335,24 @@
   document.querySelectorAll(".battle-tab").forEach(btn=>btn.addEventListener("click",()=>showBattleTab(btn.dataset.battleTab)));
   $("refreshBattleHistory")?.addEventListener("click",loadBattleOverview);
   $("refreshDefense")?.addEventListener("click",loadBattleOverview);
-  const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена"};
-  const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱"};
+  const buildingNames={townhall:"Ратуша",goldmine:"Золотая шахта",elixir:"Сборщик эликсира",barracks:"Казарма",cannon:"Пушка",goldstorage:"Хранилище золота",elixirstorage:"Хранилище эликсира",wall:"Стена",archertower:"Башня лучниц",mortar:"Мортира",armycamp:"Армейский лагерь"};
+  const buildingIcons={townhall:"🏰",goldmine:"⛏️",elixir:"🧪",barracks:"🛖",cannon:"💣",goldstorage:"🪙",elixirstorage:"🛢️",wall:"🧱",archertower:"🏹",mortar:"🎯",armycamp:"⛺"};
   let selectedDeployLane=2;
   function renderBattleBoard(){
     const board=$("battleBoard");board.innerHTML="";
     const buildings=currentBattleState?.buildings||[];
-    const cols=10,rows=8;
-    const legacyLayout=buildings.length>0&&buildings.every(b=>Number(b.x||0)<=4&&Number(b.y||0)<=3);
+    const cols=MAP_WIDTH,rows=MAP_HEIGHT;
     board.style.gridTemplateColumns="repeat("+cols+",minmax(0,1fr))";
-    board.style.gridTemplateRows="repeat("+rows+",minmax(34px,1fr))";
+    board.style.gridTemplateRows="repeat("+rows+",minmax(14px,1fr))";
     for(let i=0;i<cols*rows;i++){
       const ground=document.createElement("div");ground.className="battle-ground-cell";ground.setAttribute("aria-hidden","true");board.appendChild(ground);
     }
     buildings.forEach((b,index)=>{
       const btn=document.createElement("button");btn.className="battle-building"+(Number(b.hp)<=0?" destroyed":"");
       btn.dataset.buildingId=String(b.id);
-      const x=Math.max(0,Math.min(cols-1,Number(b.x||0)*(legacyLayout?2:1))),y=Math.max(0,Math.min(rows-1,Number(b.y||0)*(legacyLayout?2:1)));
-      btn.style.gridColumn=String(x+1);btn.style.gridRow=String(y+1);
+      const [bw,bh]=footprint({type:b.type});
+      const x=Math.max(0,Math.min(cols-bw,Number(b.x||0))),y=Math.max(0,Math.min(rows-bh,Number(b.y||0)));
+      btn.style.gridColumn=(x+1)+" / span "+bw;btn.style.gridRow=(y+1)+" / span "+bh;
       const title=document.createElement("b");title.textContent=(buildingIcons[b.type]||"🏚️")+" "+(buildingNames[b.type]||"Постройка");
       const hp=document.createElement("small");hp.textContent=Number(b.hp)<=0?"РАЗРУШЕНО":"УР. "+b.level+" · "+b.hp+"/"+b.max_hp;
       const bar=document.createElement("span");bar.className="battle-hp";const fill=document.createElement("i");fill.style.width=Math.max(0,Math.min(100,Number(b.hp)/Math.max(1,Number(b.max_hp))*100))+"%";bar.appendChild(fill);
@@ -365,7 +381,7 @@
     const boardRect=board.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
     const troop=document.createElement("span");troop.className="battle-troop";troop.textContent="🏃";troop.setAttribute("aria-label","Боец бежит к зданию");
     board.appendChild(troop);
-    const cols=10;
+    const cols=MAP_WIDTH;
     const lane=Math.max(0,Math.min(cols-1,selectedDeployLane));
     const startX=(lane+.5)*boardRect.width/cols-17,startY=boardRect.height-42;
     const endX=targetRect.left-boardRect.left+targetRect.width/2-17,endY=targetRect.top-boardRect.top+targetRect.height/2-17;
