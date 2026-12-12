@@ -16,7 +16,7 @@
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
-  let prepInterval = null, toastTimeout = null;
+  let toastTimeout = null;
 
   const catalog = [
     {type:"goldmine",name:"Золотая шахта",icon:"⛏️",cost:150,currency:"gold",desc:"Добывает золото"},
@@ -161,12 +161,11 @@
       }
       currentBattleId = data.battle.id;
       $("battlePrep").classList.remove("hidden");
-      $("prepTimer").textContent = "✓";
       $("battlePrep").querySelector("p").textContent =
         "Найден соперник: " + (data.opponent.first_name || "Игрок") +
         " · 🏆 " + data.opponent.trophies +
         " · Ратуша " + data.opponent.town_hall_level +
-        ". Подготовка к бою сохранена на сервере.";
+        ". Переход к атаке будет доступен после подключения боевой системы.";
       toast("Противник найден!");
     } catch (error) {
       console.error("CRASH BASH matchmaking:", error);
