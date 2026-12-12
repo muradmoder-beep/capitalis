@@ -376,6 +376,13 @@
       }else cell.disabled=true;
       grid.appendChild(cell);
     }
+    const campAssignments=new Map();
+    const remainingTroops={fighter:state.troopRoster.fighter||0,archer:state.troopRoster.archer||0,giant:state.troopRoster.giant||0};
+    state.buildings.filter(b=>b.type==="armycamp").forEach(camp=>{
+      let free=20*Math.max(1,Number(camp.level)||1);const assigned=[];
+      ["fighter","archer","giant"].forEach(type=>{const space=type==="giant"?5:1;while(remainingTroops[type]>0&&free>=space){assigned.push(type);remainingTroops[type]--;free-=space;}});
+      campAssignments.set(String(camp.id),assigned.join(","));
+    });
     state.buildings.forEach(b=>{
       const [w,h]=footprint(b),btn=document.createElement("button");
       btn.type="button";btn.className="building"+(hasBuildingSelection&&String(b.id)===String(state.selected)?" selected":"")+(selectedBuildingIds.has(String(b.id))?" group-selected":"");
@@ -386,6 +393,7 @@
       btn.querySelector(".building-label").textContent=b.name;
       btn.dataset.buildingLevel=String(b.level);
       if(b.type==="barracks"){const active=state.queue.map(unit=>unit.type||"fighter");btn.dataset.trainingTypes=active.join(",");btn.dataset.trainingCount=String(active.length);}
+      if(b.type==="armycamp")btn.dataset.campTroops=campAssignments.get(String(b.id))||"";
       btn.setAttribute("aria-label",b.name+", уровень "+b.level+", размер "+w+" на "+h+" клетки");
       attachBuildingDrag(btn,b,grid);
       btn.addEventListener("click",()=>{
