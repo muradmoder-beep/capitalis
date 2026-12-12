@@ -411,3 +411,38 @@ body{padding:0}
  .village-quick-actions{top:calc(50% + 15px)!important}
  .bottom-nav{bottom:var(--cb-tg-bottom)!important}
 }
+
+
+/* CRASH BASH — expanded CoC-style village and edit-only placement grid */
+@media (orientation:landscape){
+ .village-frame{overflow:hidden!important;background:#638e46!important}
+ .village-grid{
+  inset:0!important;right:0!important;bottom:0!important;top:0!important;left:0!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+  display:grid!important;grid-template-columns:repeat(20,minmax(0,1fr))!important;
+  grid-template-rows:repeat(16,minmax(0,1fr))!important;gap:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+ }
+ .village-grid .plot{visibility:hidden!important;pointer-events:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ .village-grid .plot:after{display:none!important}
+ .village-grid .building-label{display:none!important}
+ .village-grid .building.selected .building-label{display:block!important}
+ .village-grid .building .lvl{opacity:.9}
+ .village-grid .building.selected:after{inset:-3px!important}
+ .village-grid .building.dragging{z-index:15!important;transform:scale(1.07);filter:drop-shadow(0 8px 8px #000b)}
+ .village-grid .building.dragging .building-art{opacity:1!important}
+ body.edit-mode .village-grid .plot{visibility:visible!important;pointer-events:auto!important;border:1px solid #e8f4c57a!important;border-radius:3px!important;background:#d9efae12!important;box-shadow:inset 0 0 0 1px #172b1730!important}
+ body.edit-mode .village-grid .plot.empty{background:#d9efae1c!important}
+ body.edit-mode .village-grid .plot.occupied{background:#f1d98a12!important}
+ body.edit-mode .village-grid .building-label{display:block!important}
+ body.edit-mode .village-grid .building.selected:after{border-style:dashed!important;background:#ffe27b14!important}
+ body.edit-mode .village-quick-actions{gap:6px!important}
+ body.edit-mode .village-quick-actions [data-quick="edit"]{background:linear-gradient(145deg,#d9a83e,#87531e)!important;border-color:#ffe7a2!important;color:#fff8df!important}
+ .village-quick-actions button{min-width:102px!important}
+ .village-grid .building{touch-action:none!important;user-select:none!important;-webkit-user-select:none!important}
+}
+@media (orientation:landscape) and (max-height:480px){
+ .village-grid{grid-template-columns:repeat(20,minmax(0,1fr))!important;grid-template-rows:repeat(16,minmax(0,1fr))!important}
+ .village-quick-actions{gap:4px!important}
+ .village-quick-actions button{min-width:76px!important;padding:4px 6px!important}
+}
