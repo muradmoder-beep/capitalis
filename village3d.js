@@ -3,7 +3,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
   const canvas=document.getElementById("village3d");
   const grid=document.getElementById("villageGrid");
   if(!frame||!canvas||!grid)return;
-  let renderer,scene,camera,world,raf=0,resizeObserver;\n  let view={x:0,z:0,zoom:1};\n  const pointers=new Map();\n  let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null;
+  let renderer,scene,camera,world,raf=0,resizeObserver;\n  let view={x:0,z:0,zoom:1};\n  const pointers=new Map();\n  let panStart=null,lastTap=0,lastTapX=0,lastTapY=0,pinchStart=null,suppressNextClick=false;
   const objects=new Map();
   const clock=new THREE.Clock();
   const palette={
