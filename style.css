@@ -771,6 +771,17 @@ body.edit-mode #villageScreen .village-grid .placement-preview{pointer-events:no
 #villageScreen .village-frame #villageGrid>.plot{pointer-events:none!important;}
 
 
+/* BUILD PLACEMENT TOUCH FIX: the 3D hit-target layer must not disable empty cells while the shop is open. */
+body.shop-open #villageScreen .village-frame #villageGrid>.plot{
+  visibility:visible!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+body.shop-open #villageScreen .village-frame #villageGrid>.plot.occupied{
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
 /* 2D fallback if the Three.js engine cannot be loaded. */
 body.village-3d-fallback #villageScreen .village-frame #villageGrid>.building{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:100%!important;}
 body.village-3d-fallback #villageScreen .village-frame #villageGrid>.plot{pointer-events:auto!important}
