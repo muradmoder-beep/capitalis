@@ -46,7 +46,7 @@
     }
   };
   const money = n => Math.floor(n).toLocaleString("ru-RU");
-  const costFor = b => Math.round((b.level || 1) * 100 + 50);
+  const costFor = b => Math.round(100 * Math.pow(1.65, Math.max(0,(b.level||1)-1)));
   function toast(message) {
     $("toast").textContent = message; $("toast").classList.add("show");
     clearTimeout(toastTimeout); toastTimeout = setTimeout(() => $("toast").classList.remove("show"), 1900);
@@ -54,7 +54,8 @@
   function renderResources() {
     $("gold").textContent=money(state.gold); $("elixir").textContent=money(state.elixir);
     $("gems").textContent=money(state.gems); $("playerLevel").textContent=state.level;
-    $("builders").textContent=state.builders+"/1"; $("trophies").textContent=state.trophies;
+    const busyBuilders=state.buildings.filter(b=>b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)>Date.now()).length;
+    $("builders").textContent=Math.max(0,1-busyBuilders)+"/1"; $("trophies").textContent=state.trophies;
     $("shield").textContent=state.shieldUntil>Date.now() ? Math.ceil((state.shieldUntil-Date.now())/3600000)+" ч." : "Нет";
   }
   const FOOTPRINTS = {townhall:[4,4],goldmine:[3,3],elixir:[3,3],barracks:[3,3],cannon:[3,3],goldstorage:[3,3],elixirstorage:[3,3],wall:[1,1],archertower:[3,3],mortar:[3,3],armycamp:[4,4]};
@@ -197,14 +198,28 @@
     const b=state.buildings.find(v=>v.id===state.selected)||state.buildings[0]; if(!b)return;
     $("selectedIcon").textContent=b.icon; $("selectedName").textContent=b.name;
     $("selectedLevel").textContent="Уровень "+b.level+" · "+b.desc;
-    const cost=costFor(b), currency=b.type==="townhall"?"gold":"gold";
-    $("upgradeButton").textContent="⬆ "+money(cost)+" 🪙";
-    $("upgradeButton").disabled=state.gold<cost;
-    $("upgradeButton").onclick=()=>{
-      if(state.gold<cost){toast("Недостаточно золота");return;}
-      state.gold-=cost;b.level++;state.level=Math.max(state.level,Math.floor((state.buildings.reduce((a,v)=>a+v.level,0)-5)/3)+1);
-      state.tasks.build=true;save();renderAll();toast(b.name+" улучшена!");
-    };
+    const cost=costFor(b),hall=state.buildings.find(v=>v.type==="townhall"),hallLevel=hall?.level||1;
+    const finish=b.upgradeFinishesAt?Date.parse(b.upgradeFinishesAt):0;
+    const busy=state.buildings.some(v=>v!==b&&v.upgradeFinishesAt&&Date.parse(v.upgradeFinishesAt)>Date.now());
+    const maxLevel=b.type==="townhall"?10:Math.min(10,hallLevel+1);
+    if(finish>Date.now()){
+      $("upgradeButton").textContent="⏳ "+Math.ceil((finish-Date.now())/1000)+" сек.";
+      $("upgradeButton").disabled=true;$("upgradeButton").onclick=null;
+    }else if(b.level>=maxLevel){
+      $("upgradeButton").textContent="МАКС. УРОВЕНЬ";$("upgradeButton").disabled=true;$("upgradeButton").onclick=null;
+    }else if(busy){
+      $("upgradeButton").textContent="СТРОИТЕЛЬ ЗАНЯТ";$("upgradeButton").disabled=true;$("upgradeButton").onclick=null;
+    }else{
+      $("upgradeButton").textContent="⬆ "+money(cost)+" 🪙";
+      $("upgradeButton").disabled=state.gold<cost;
+      $("upgradeButton").onclick=()=>{
+        if(state.gold<cost){toast("Недостаточно золота");return;}
+        if(state.buildings.some(v=>v.upgradeFinishesAt&&Date.parse(v.upgradeFinishesAt)>Date.now())){toast("Строитель уже занят");return;}
+        state.gold-=cost;
+        b.upgradeFinishesAt=new Date(Date.now()+15000*Math.pow(2,Math.max(0,b.level-1))).toISOString();
+        save();renderAll();toast("Улучшение началось · строитель занят");
+      };
+    }
   }
   function renderBuildList() {
     const el=$("buildList");el.innerHTML="";
@@ -249,9 +264,11 @@
   function tick() {
     const now=Date.now();let changed=false;
     state.queue=state.queue.filter(unit=>{if(unit.doneAt<=now){state.trained++;changed=true;return false;}return true;});
+    state.buildings.forEach(b=>{if(b.upgradeFinishesAt&&Date.parse(b.upgradeFinishesAt)<=now){b.level++;b.upgradeFinishesAt=null;state.tasks.build=true;state.level=Math.max(state.level,Math.floor((state.buildings.reduce((a,v)=>a+v.level,0)-5)/3)+1);changed=true;toast(b.name+" улучшена!");}});
     const last=Number(state.lastTick||now), elapsed=Math.min(3600,(now-last)/1000);
     if(elapsed>0){state.buildings.forEach(b=>{if(b.type==="goldmine")state.gold+=elapsed*0.5*b.level;if(b.type==="elixir")state.elixir+=elapsed*0.5*b.level;});state.lastTick=now;changed=true;}
-    if(changed){save();renderResources();renderQueue();}
+    if(changed){save();renderResources();renderQueue();renderSelected();}
+    else renderSelected();
   }
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
@@ -573,7 +590,8 @@
             desc: template.desc,
             level: Number(row.level) || 1,
             x: Number(row.grid_x),
-            y: Number(row.grid_y)
+            y: Number(row.grid_y),
+            upgradeFinishesAt: row.upgrade_finishes_at || null
           };
         }).filter(Boolean);
         if (!state.buildings.length) state.buildings = defaults.buildings.map(b => ({...b}));
@@ -620,7 +638,8 @@
         type:String(b.type),
         level:Math.max(1,Math.floor(Number(b.level)||1)),
         x:Math.floor(Number(b.x)||0),
-        y:Math.floor(Number(b.y)||0)
+        y:Math.floor(Number(b.y)||0),
+        upgradeFinishesAt:b.upgradeFinishesAt||null
       })): []
     };
     try {
