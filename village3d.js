@@ -518,14 +518,19 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
       hitCorners[2].set(cx-halfW,.08,cz+halfD).project(camera);
       hitCorners[3].set(cx+halfW,.08,cz+halfD).project(camera);
       let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+      const screenCorners=[];
       for(const p of hitCorners){
         const sx=frameRect.width*(p.x+1)/2+frameRect.left;
         const sy=frameRect.height*(1-p.y)/2+frameRect.top;
+        screenCorners.push({x:sx,y:sy});
         minX=Math.min(minX,sx);maxX=Math.max(maxX,sx);minY=Math.min(minY,sy);maxY=Math.max(maxY,sy);
       }
+      const bw=Math.max(24,maxX-minX),bh=Math.max(24,maxY-minY);
+      const polygon=[screenCorners[0],screenCorners[1],screenCorners[3],screenCorners[2]]
+        .map(p=>(((p.x-minX)/bw)*100).toFixed(2)+"% "+(((p.y-minY)/bh)*100).toFixed(2)+"%").join(",");
       btn.style.position="absolute";btn.style.gridColumn="auto";btn.style.gridRow="auto";
       btn.style.left=(minX-gridRect.left)+"px";btn.style.top=(minY-gridRect.top)+"px";
-      btn.style.width=Math.max(24,maxX-minX)+"px";btn.style.height=Math.max(24,maxY-minY)+"px";
+      btn.style.width=bw+"px";btn.style.height=bh+"px";btn.style.clipPath="polygon("+polygon+")";
     }
   }
   const interactionRaycaster=new THREE.Raycaster();
@@ -617,7 +622,7 @@ import("https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js").then(
     grid.style.left="";grid.style.top="";grid.style.width="";grid.style.height="";grid.style.right="";grid.style.bottom="";
     delete grid.dataset.projectedHitTargets;
     grid.querySelectorAll(".building").forEach(btn=>{
-      btn.style.position="";btn.style.left="";btn.style.top="";btn.style.width="";btn.style.height="";
+      btn.style.position="";btn.style.left="";btn.style.top="";btn.style.width="";btn.style.height="";btn.style.clipPath="";
       btn.style.gridColumn=(Number(btn.dataset.gridX)+1)+" / span "+(Number(btn.dataset.gridW)||1);
       btn.style.gridRow=(Number(btn.dataset.gridY)+1)+" / span "+(Number(btn.dataset.gridH)||1);
     });
