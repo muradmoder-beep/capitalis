@@ -242,7 +242,8 @@
     const [w,h]=footprint(drag.building);
     const rawX=cell.x-drag.offsetX;
     const rawY=cell.y-drag.offsetY;
-    if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>4)drag.moved=true;
+    if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>6)drag.moved=true;
+    if(!drag.moved)return;
     drag.x=rawX;drag.y=rawY;
     let valid=true;
     for(const member of drag.members){
@@ -317,8 +318,12 @@
     if(x<0||y<0||x>=MAP_WIDTH||y>=MAP_HEIGHT){clearPlacementPreview();return;}
     const [w,h]=footprint(pendingBuild);
     if(!placementPreview){placementPreview=document.createElement("div");placementPreview.className="placement-preview";placementPreview.setAttribute("aria-hidden","true");grid.appendChild(placementPreview);}
-    placementPreview.style.gridColumn=(x+1)+" / span "+w;
-    placementPreview.style.gridRow=(y+1)+" / span "+h;
+    const projected=window.CRASHBASH_VILLAGE?.projectCellRect(x,y,w,h);
+    if(projected){
+      placementPreview.style.position="absolute";placementPreview.style.gridColumn="auto";placementPreview.style.gridRow="auto";
+      placementPreview.style.left=projected.left+"px";placementPreview.style.top=projected.top+"px";
+      placementPreview.style.width=Math.max(16,projected.width)+"px";placementPreview.style.height=Math.max(16,projected.height)+"px";
+    }
     const valid=fitsBuilding(x,y,w,h);
     placementPreview.classList.toggle("invalid",!valid);
     placementPreview.title=valid?"Можно построить":"Место занято или не хватает клеток";
