@@ -9,7 +9,8 @@
       {id:4,type:"barracks",name:"Казарма",icon:"🛖",level:1,x:1,y:2,desc:"Обучает войска"},
       {id:5,type:"cannon",name:"Пушка",icon:"💣",level:1,x:3,y:2,desc:"Защищает деревню"},
       {id:6,type:"goldstorage",name:"Хранилище золота",icon:"🪙",level:1,x:0,y:3,desc:"Хранит золото"},
-      {id:7,type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",level:1,x:4,y:3,desc:"Хранит эликсир"}
+      {id:7,type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",level:1,x:4,y:3,desc:"Хранит эликсир"},
+      {id:8,type:"armycamp",name:"Армейский лагерь",icon:"⛺",level:1,x:8,y:2,desc:"Размещает и собирает обученные войска"}
     ],
     selected:1, trained:0, queue:[], tasks:{build:false,train:false,battle:false}, shieldUntil:0,
     playerName:"Исследователь",settings:{haptics:true,confirmDelete:true,compactEffects:true},inbox:[],troopRoster:{fighter:0,archer:0,giant:0}
@@ -17,6 +18,11 @@
   let state;
   try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem("crashbash-save") || "{}")); } catch { state = structuredClone(defaults); }
   if (!Array.isArray(state.buildings) || !state.buildings.length) state.buildings = defaults.buildings;
+  // Migration: every village starts with one real army camp; preserve all existing player buildings.
+  if (!state.buildings.some(building => building.type === "armycamp")) {
+    const nextBuildingId = state.buildings.reduce((max, building) => Math.max(max, Number(building.id) || 0), 0) + 1;
+    state.buildings.push({id:nextBuildingId,type:"armycamp",name:"Армейский лагерь",icon:"⛺",level:1,x:8,y:2,desc:"Размещает и собирает обученные войска"});
+  }
   state.playerName=String(state.playerName||"Исследователь").slice(0,16);
   state.settings=Object.assign({},defaults.settings,state.settings||{});
   if(!Array.isArray(state.inbox))state.inbox=[];
@@ -42,7 +48,7 @@
     {type:"elixirstorage",name:"Хранилище эликсира",icon:"🛢️",cost:200,currency:"gold",desc:"Хранит эликсир",th:1,limit:1},
     {type:"wall",name:"Стена",icon:"🧱",cost:50,currency:"gold",desc:"Укрепляет оборону",th:1,limit:100},
     {type:"archertower",name:"Башня лучниц",icon:"🏹",cost:450,currency:"gold",desc:"Дальняя оборона",th:2,limit:2},
-    {type:"armycamp",name:"Армейский лагерь",icon:"⛺",cost:500,currency:"elixir",desc:"Увеличивает вместимость армии",th:2,limit:2},
+    {type:"armycamp",name:"Армейский лагерь",icon:"⛺",cost:500,currency:"elixir",desc:"Размещает обученные войска · вместимость 20",th:1,limit:1},
     {type:"mortar",name:"Мортира",icon:"🎯",cost:800,currency:"gold",desc:"Мощная оборона по площади",th:3,limit:1}
   ];
   let cloudSaveTimer = null, telegramInitData = "", telegramAuthReady = false;
